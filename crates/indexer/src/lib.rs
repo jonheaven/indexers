@@ -1907,8 +1907,8 @@ pub fn dune_scope(dune_id: &str) -> String {
 
 /// Keys sort newest first: by height, then by position in the block, both
 /// inverted so a forward scan reads the latest events first and can stop.
-/// Ticks are exactly four bytes and dune ids contain no '|', so a scope plus
-/// '|' is an unambiguous prefix.
+/// Ticks (see `canonical_tick`) and dune ids contain no '|', so a scope plus
+/// '|' is an unambiguous prefix whatever the tick's length.
 fn activity_key(scope: &str, height: u64, tx_index: usize, discriminator: &str) -> String {
   format!(
     "{scope}|{:020}|{:010}|{discriminator}",
@@ -2336,13 +2336,25 @@ fn process_drc20_transfer_move_with_undo(
   }))
 }
 
-/// The tick a DRC-20 operation names, as stored. Ticks match without regard
-/// to case, Unicode letters included, as in ord-dogecoin (which compares
-/// lowercased ticks): "φOG" and "ΦOG" are one token. Lowercasing first and
-/// then uppercasing only ASCII keeps every plain tick exactly as before.
-fn canonical_tick(tick: &str) -> Result<String> {
-  if tick.as_bytes().len() != 4 {
+/// Shortest and longest DRC-20 tick, in UTF-8 bytes (as named, before case
+/// folding). 1 to 6 bytes from the first inscription height (rules v4); until
+/// v4 ticks were exactly four bytes.
+pub const DRC20_TICK_MIN_BYTES: usize = 1;
+pub const DRC20_TICK_MAX_BYTES: usize = 6;
+
+/// The tick a DRC-20 operation names, as stored. Ticks are 1 to 6 UTF-8
+/// bytes and may not contain '|', which separates the parts of the keys they
+/// are stored under. Ticks match without regard to case, Unicode letters
+/// included, as in ord-dogecoin (which compares lowercased ticks): "φOG" and
+/// "ΦOG" are one token. Lowercasing first and then uppercasing only ASCII
+/// keeps every plain tick exactly as before.
+pub fn canonical_tick(tick: &str) -> Result<String> {
+  let len = tick.as_bytes().len();
+  if !(DRC20_TICK_MIN_BYTES..=DRC20_TICK_MAX_BYTES).contains(&len) {
     bail!("invalid tick length");
+  }
+  if tick.contains('|') {
+    bail!("invalid tick character");
   }
   Ok(tick.to_lowercase().to_ascii_uppercase())
 }
@@ -4513,6 +4525,72 @@ mod tests {
     out
   }
 
+  #[test]
+  fn drc20_tick_lengths_1_to_6_bytes() {
+    assert_eq!(canonical_tick("a").unwrap(), "A");
+    assert_eq!(canonical_tick("dogi").unwrap(), "DOGI");
+    assert_eq!(canonical_tick("doges").unwrap(), "DOGES");
+    assert_eq!(canonical_tick("dogeos").unwrap(), "DOGEOS");
+    assert_eq!(canonical_tick("Ab-1.x").unwrap(), "AB-1.X");
+    assert!(canonical_tick("").is_err());
+    assert!(canonical_tick("dogecoi").is_err());
+    // Multi-byte UTF-8: the limit is bytes, not characters.
+    assert_eq!("ÐÐÐ".len(), 6);
+    assert_eq!(canonical_tick("ÐÐÐ").unwrap(), "ððð".to_ascii_uppercase());
+    assert_eq!("ÐÐÐa".len(), 7);
+    assert!(canonical_tick("ÐÐÐa").is_err());
+    assert_eq!("🐕🐕".len(), 8);
+    assert!(canonical_tick("🐕🐕").is_err());
+    assert_eq!(canonical_tick("🐕ab").unwrap(), "🐕AB");
+    // Case folds as before, Unicode included.
+    assert_eq!(canonical_tick("ΦOG").unwrap(), canonical_tick("φog").unwrap());
+    // '|' separates key parts, so no tick may hold it.
+    assert!(canonical_tick("|").is_err());
+    assert!(canonical_tick("ab|c").is_err());
+    assert!(canonical_tick("dog|").is_err());
+  }
+
+  #[test]
+  fn drc20_shortest_one_byte_ops_parse_and_apply() {
+    let db = test_db();
+    let token_tree = db.open_tree("drc20_token_info").unwrap();
+    let balance_tree = db.open_tree("drc20_balance").unwrap();
+    let transferable_tree = db.open_tree("drc20_transferable_by_id").unwrap();
+    let deploy = br#"{"p":"drc-20","op":"deploy","tick":"a","max":"10"}"#;
+    let mint = br#"{"p":"drc-20","op":"mint","tick":"a","amt":"1"}"#;
+    let transfer = br#"{"p":"drc-20","op":"transfer","tick":"a","amt":"1"}"#;
+    for b in [&deploy[..], &mint[..], &transfer[..]] {
+      assert!(b.len() >= 40, "{} bytes", b.len());
+    }
+    let d = parse_drc20_action("text/plain", deploy).expect("1-byte deploy parses");
+    apply_drc20_new_action(&token_tree, &balance_tree, &transferable_tree, "D1", "d0i0", d).unwrap();
+    let m = parse_drc20_action("text/plain;charset=utf-8", mint).expect("1-byte mint parses");
+    apply_drc20_new_action(&token_tree, &balance_tree, &transferable_tree, "D1", "m0i0", m).unwrap();
+    assert_eq!(get_balance(&balance_tree, "D1", "A").overall, 10u128.pow(18));
+    let t = parse_drc20_action("application/json", transfer).expect("1-byte transfer parses");
+    apply_drc20_new_action(&token_tree, &balance_tree, &transferable_tree, "D1", "t0i0", t).unwrap();
+    assert_eq!(get_balance(&balance_tree, "D1", "A").transferable, 10u128.pow(18));
+  }
+
+  #[test]
+  fn drc20_five_and_six_byte_ticks_deploy_and_mint_but_seven_and_pipe_do_not() {
+    let db = test_db();
+    let token_tree = db.open_tree("drc20_token_info").unwrap();
+    let balance_tree = db.open_tree("drc20_balance").unwrap();
+    let transferable_tree = db.open_tree("drc20_transferable_by_id").unwrap();
+    for (tick, ok) in [("doges", true), ("DogeOS", true), ("dogecoi", false), ("do|ge", false), ("", false)] {
+      let deploy = Drc20Action::Deploy { tick: tick.to_string(), max_supply: "1000".into(), mint_limit: Some("10".into()), decimals: Some("0".into()) };
+      apply_drc20_new_action(&token_tree, &balance_tree, &transferable_tree, "D1", &format!("{tick}d"), deploy).unwrap();
+      let mint = Drc20Action::Mint { tick: tick.to_lowercase(), amount: "10".into() };
+      apply_drc20_new_action(&token_tree, &balance_tree, &transferable_tree, "D2", &format!("{tick}m"), mint).unwrap();
+      let canon = tick.to_lowercase().to_ascii_uppercase();
+      assert_eq!(token_tree.get(token_key(&canon).as_bytes()).unwrap().is_some(), ok, "{tick}");
+      if ok {
+        assert_eq!(get_balance(&balance_tree, "D2", &canon).overall, 10);
+      }
+    }
+  }
+
   fn script_from_pushes(pushes: &[&[u8]], trailing_op: Option<u8>) -> Vec<u8> {
     let mut script = Vec::new();
     for p in pushes {
@@ -5349,7 +5427,9 @@ mod tests {
     // Unicode letters fold too: φOG and ΦOG are one tick.
     assert_eq!(canonical_tick("φOG").unwrap(), canonical_tick("ΦOG").unwrap());
     assert_eq!(canonical_tick("ΦOG").unwrap(), "φOG");
-    assert!(canonical_tick("boobs").is_err());
+    // v4: 1 to 6 bytes.
+    assert_eq!(canonical_tick("boobs").unwrap(), "BOOBS");
+    assert!(canonical_tick("boobies").is_err());
   }
 
   #[test]

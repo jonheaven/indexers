@@ -34,10 +34,14 @@ use tokio::task::JoinSet;
 /// them locked). A new key makes the replay run again on the next start.
 /// v3: deploys over u64::MAX whole tokens are invalid, and ticks match
 /// without regard to Unicode case (BOOB had kept an invalid first deploy).
-const STATE_KEY: &[u8] = b"drc20_replay_v3";
+/// v4: ticks are 1 to 6 UTF-8 bytes (were exactly 4) and may not contain
+/// '|', from the first inscription height, with the standard rules for every
+/// length.
+const STATE_KEY: &[u8] = b"drc20_replay_v4";
 /// Done marks of earlier replays. Their figures are close enough to keep
-/// serving while a later replay runs (v3 changes 10 of 71,763 tokens).
-const SERVABLE_KEYS: [&[u8]; 1] = [b"drc20_replay_v2"];
+/// serving while a later replay runs (v3 changes 10 of 71,763 tokens; v4 only
+/// adds 1-3, 5 and 6 byte tokens and drops 4-byte ticks holding '|').
+const SERVABLE_KEYS: [&[u8]; 2] = [b"drc20_replay_v3", b"drc20_replay_v2"];
 const RESUME_KEY: &[u8] = b"drc20_replay_resume";
 
 /// Set by `pause_drc20_replay`; the replay sees it between two blocks.
