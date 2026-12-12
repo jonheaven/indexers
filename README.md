@@ -21,6 +21,10 @@ The indexers of DogeOrd, the Dogecoin indexer behind [The Doginals Explorer](htt
 
 The DNS index reads inscriptions in the numbered order, so it starts once inscription numbering has caught up.
 
+**Inscriptions: what decides the number, and what modern ord adds.** Inscriptions are numbered as ord-dogecoin numbers them: input 0's scriptSig only, the reveal on the first sat, one inscription per reveal, and none if the inputs already carry one on their first sat. That includes ord-dogecoin's coinbase pass: it handles the coinbase after the rest of the block, so a coinbase whose script is an envelope makes an inscription (`<coinbase txid>i0`, from block 6,582,895, whose height push spells `ord`), and it gets its number after the block's other inscriptions. So does a reveal whose outputs are worth nothing (its first sat goes to the fees), after the coinbase's, in transaction order. In `inscription_seq` such a position has the top bit set (`insc_index::COINBASE_PASS`); `insc_index::seq_tx_index` gives the transaction's index back.
+
+On top of that, the fields modern ord reads after the body are kept, without changing any number, type or body: parents (tag 3, several allowed), metadata (5), metaprotocol (7), content encoding (9) and gallery properties (17, with their encoding, 19). A parent counts only if the reveal transaction spends it, as in ord; a parent named but not spent is kept as an unproven claim. They are read with `get_inscription_fields`, `list_inscription_children` and `get_inscription_content_encoding` (the `Content-Encoding` to serve the content with, a delegate's when the content is a delegate's). Not taken from ord, because ord-dogecoin's numbering has no room for them: the pointer, several inscriptions in one reveal, cursed inscriptions, and anything that needs witness or taproot data.
+
 ### One-off rebuilds
 
 Some fixes need history replayed. Each runs once in the background, then marks itself done in the store:
@@ -112,7 +116,7 @@ To take the index back to an earlier height, write that height to a file named `
 
 ## Use as a library
 
-`crates/indexer` (`dogeord-indexer`) has the indexing tasks and the read functions, for example `get_inscription`, `list_inscriptions`, `list_drc20_holdings`, `list_dune_holdings`, `get_dogemap`, `dns_get`, `dns_list`, `handles_list`, `handles_of`, `dalkanes::dalk_contract`, `dalk_calls`, `dalk_holders` and `dalk_address`, and `datomicals::datom_atom`, `datom_list`, `datom_holders` and `datom_address`. Each takes the same `Config` (`crates/core`) and reads the store the indexer writes.
+`crates/indexer` (`dogeord-indexer`) has the indexing tasks and the read functions, for example `get_inscription`, `get_inscription_fields`, `list_inscription_children`, `list_inscriptions`, `list_drc20_holdings`, `list_dune_holdings`, `get_dogemap`, `dns_get`, `dns_list`, `handles_list`, `handles_of`, `dalkanes::dalk_contract`, `dalk_calls`, `dalk_holders` and `dalk_address`, and `datomicals::datom_atom`, `datom_list`, `datom_holders` and `datom_address`. Each takes the same `Config` (`crates/core`) and reads the store the indexer writes.
 
 ## Tests
 
