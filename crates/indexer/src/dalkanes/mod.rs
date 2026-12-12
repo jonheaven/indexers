@@ -1,4 +1,4 @@
-//! Dalkanes: WebAssembly smart contracts on Dogecoin (github.com/jonheaven/dalkanes, spec v0.4).
+//! Dalkanes: WebAssembly smart contracts on Dogecoin (github.com/jonheaven/dalkanes, spec 0.5.1).
 //!
 //! A background task follows the main index block by block from the mainnet activation height
 //! (6,466,500). For each block it stores the WASM deploys the inscription index completed
@@ -7,6 +7,7 @@
 //! changes is written in one batch together with the block's undo record and the next height, so a
 //! crash never leaves half a block, and a reorg puts back exactly what the block changed (§11).
 
+pub mod inflate;
 pub mod sig;
 pub mod vm;
 pub mod wire;
@@ -38,7 +39,11 @@ const STATE_KEY: &[u8] = b"dalk_state_v1";
 /// activation (about a minute): 2 = spec v0.4 edge-case pass (strict call forms, the pointer as a
 /// deposit, print births, 2026-11-26); 3 = deployers, project cards (§22), the Proof gate and
 /// collection keys (§20), 2026-11-27; 4 = per-address history (`w|address|…`), 2026-11-27.
-const RULES: u64 = 5;
+/// 6 = spec 0.5.1 (jonheaven/dalkanes 95f2f33): deploys read from input 0 with pending reveal chains, the
+/// strict gzip reader, the D1 carrier rule, the strict sender, eager compilation, code and memory fees,
+/// store limits, the host-import order, the storage caps and the floor pool, 2026-12-12.
+const RULES: u64 = 6;
+pub const SPEC_VERSION: &str = "0.5.1";
 const RULES_KEY: &[u8] = b"dalk_rules";
 /// Undo records and block hashes kept for reorgs.
 const KEEP: u64 = 200;
@@ -372,7 +377,6 @@ impl StateView for BlockView {
   }
 }
 
-static ENGINE: Lazy<wasmi::Engine> = Lazy::new(vm::engine);
 
 // ---------------------------------------------------------------------------
 // Addresses
@@ -708,7 +712,10 @@ struct BlockCtx<'a> {
   height: u64,
   time: u64,
   view: Rc<BlockView>,
+  /// §6.2: the block's fuel budget R and floor pool P left, and the storage bytes of its successful calls.
   budget: u64,
+  pool: u64,
+  write_bytes: u64,
   raw: &'a HashMap<String, Vec<u8>>,
   /// Prints born in this block: print id -> program id (§20).
   births: HashMap<Id, Id>,
@@ -744,15 +751,13 @@ fn run_call(ctx: &mut BlockCtx, tx: &RpcTx, i: u32, c: &CallIn, rec: &mut TxReco
       return None;
     }
   }
-  // §6.2 (spec 43721d9): the budget test comes after the gate, so a refused pull keeps the gate's receipt even when R is 0
-  if ctx.budget == 0 {
+  // §6.2 (0.5.1): the budget test comes after the gate, so a refused pull keeps the gate's receipt and
+  // touches neither R nor P; the grant is min(want, max(R, min(100,000, P))), and 0 refuses the call
+  let granted = vm::block_grant(c.cp.fuel, ctx.budget, ctx.pool);
+  if granted == 0 {
     rec.receipt = Some(Receipt { target: fmt_id(target), error: Some("block fuel budget exhausted".into()), ..Default::default() });
     return None;
   }
-  if birth {
-    ctx.view.deploys.borrow_mut().insert(born, code.clone());
-  }
-  let granted = c.cp.fuel.min(vm::MAX_FUEL).max(1).min(ctx.budget);
   let env = vm::CallEnv {
     height: ctx.height,
     tx: i,
@@ -764,16 +769,31 @@ fn run_call(ctx: &mut BlockCtx, tx: &RpcTx, i: u32, c: &CallIn, rec: &mut TxReco
     sender,
     incoming: c.incoming.clone(),
     caller: if birth { target } else { (0, 0) },
+    // §20.1 (0.5.1): the print runs the program's code as its own id, which no other frame can see
+    // until the birth commits
+    code: birth.then(|| code.clone()),
   };
   let view: Rc<dyn StateView> = ctx.view.clone();
-  let mut r = vm::execute(&ENGINE, view, &env);
-  ctx.budget = ctx.budget.saturating_sub(r.fuel_used);
+  let mut r = vm::execute(view, &env);
+  vm::block_pay(r.fuel_used, &mut ctx.budget, &mut ctx.pool);
   if r.ok && r.outgoing.iter().any(|(_, v, _)| is_op_return(tx, *v) != Some(false)) {
     r.ok = false;
     r.error = Some("parcel sent to a missing or OP_RETURN output".into());
     r.storage.clear();
     r.ledger.clear();
     r.outgoing.clear();
+  }
+  // §6.2 (0.5.1): the block storage cap, after the landing check and before a birth is recorded
+  if r.ok {
+    if ctx.write_bytes + r.write_bytes > vm::MAX_BLOCK_WRITE_BYTES {
+      r.ok = false;
+      r.error = Some("block storage cap".into());
+      r.storage.clear();
+      r.ledger.clear();
+      r.outgoing.clear();
+    } else {
+      ctx.write_bytes += r.write_bytes;
+    }
   }
   rec.receipt = Some(Receipt {
     target: fmt_id(target),
@@ -786,12 +806,10 @@ fn run_call(ctx: &mut BlockCtx, tx: &RpcTx, i: u32, c: &CallIn, rec: &mut TxReco
     born: (birth && r.ok).then(|| fmt_id(born)),
   });
   if !r.ok {
-    if birth {
-      ctx.view.deploys.borrow_mut().remove(&born);
-    }
     return None;
   }
   if birth {
+    ctx.view.deploys.borrow_mut().insert(born, code.clone());
     ctx.births.insert(born, target);
     // §20: the birth records the print on the program (the program, running as the print, cannot):
     // the count, the slot, and the print's index; a Proof also its block and its sender
@@ -825,12 +843,62 @@ fn run_call(ctx: &mut BlockCtx, tx: &RpcTx, i: u32, c: &CallIn, rec: &mut TxReco
   Some(r)
 }
 
-/// The deploys block `height` completes: tx index -> (inscription id, content type, code).
 /// Card candidates of block `height`, in reveal order: tx index, inscription id, the card.
 type Cards = Vec<(u32, String, ProjectCard)>;
 
-fn deploys_of(t: &Trees, height: u64) -> Result<(BTreeMap<u32, (String, String, Vec<u8>)>, Cards, std::collections::HashSet<String>)> {
+/// Pending deploy reveal chains (§4.1), keyed by the txid of their last transaction. They live in the
+/// index tree, so a block's undo record restores them on a reorg (§11).
+const PENDING: &[u8] = b"rv|";
+
+fn pending_key(txid: &str) -> Vec<u8> {
+  [PENDING, txid.as_bytes()].concat()
+}
+
+/// Input 0's script: its scriptSig, or a coinbase's script (a coinbase can open a chain, never continue one).
+fn input0_script(tx: &RpcTx) -> Option<Vec<u8>> {
+  let v = tx.vin.first()?;
+  match (&v.script_sig, &v.coinbase) {
+    (Some(s), _) => hex::decode(&s.hex).ok(),
+    (None, Some(cb)) => hex::decode(cb).ok(),
+    _ => None,
+  }
+}
+
+/// The deploys block `height` completes (§4.1, spec 0.5.1): input 0 of every transaction in block
+/// order, coinbase included, read with the ord-dogecoin push reader and the grammar, continuing a
+/// pending chain when input 0 spends an output of its last transaction. Nothing here depends on the
+/// inscriptions index. tx index -> (inscription id, content type, code). Project cards (§22, not
+/// consensus) still come from the inscriptions index.
+fn deploys_of(t: &Trees, w: &mut Writes, height: u64, block: &RpcBlock) -> Result<(BTreeMap<u32, (String, String, Vec<u8>)>, Cards, std::collections::HashSet<String>)> {
   let mut out = BTreeMap::new();
+  for (idx, tx) in block.tx.iter().enumerate() {
+    let Some(script) = input0_script(tx) else { continue };
+    let prev = tx.vin.first().and_then(|v| v.txid.as_deref());
+    let chain = match prev {
+      Some(p) => w.get(T_IDX, &pending_key(p))?.map(|raw| (p.to_string(), raw)),
+      None => None,
+    };
+    let reveal = match &chain {
+      Some((p, raw)) => {
+        let pending: wire::Pending = bincode::deserialize(raw).context("decode pending reveal")?;
+        let r = wire::reveal_continue(&pending, &script);
+        if r != wire::Reveal::Nothing {
+          w.put(T_IDX, pending_key(p), None);
+        }
+        r
+      }
+      None => wire::reveal_open(&script),
+    };
+    match reveal {
+      wire::Reveal::Nothing => {}
+      wire::Reveal::Partial(p) => w.put(T_IDX, pending_key(&tx.txid), Some(bincode::serialize(&p)?)),
+      wire::Reveal::Complete(ct, body) => {
+        if let Some(code) = wire::deploy_code(&ct, &body) {
+          out.insert(idx as u32, (format!("{}i0", tx.txid), ct, code));
+        }
+      }
+    }
+  }
   let mut cards = Vec::new();
   let mut ids = std::collections::HashSet::new();
   let mut rows = Vec::new();
@@ -848,13 +916,8 @@ fn deploys_of(t: &Trees, height: u64) -> Result<(BTreeMap<u32, (String, String, 
         cards.push((i, id.clone(), card));
       }
     }
-    if out.contains_key(&i) {
-      continue;
-    }
-    if let Some(code) = wire::deploy_code(&c.content_type, &c.body) {
-      out.insert(i, (id, c.content_type, code));
-    }
   }
+  let _ = height;
   Ok((out, cards, ids))
 }
 
@@ -880,7 +943,7 @@ fn index_block(db: &store::Db, t: &Trees, height: u64, block: &RpcBlock, raw: &H
   let mut w = Writes::new(t);
   let mut view = BlockView::open(db, height)?;
   // 1. deploys, in reveal order (§6.1)
-  let (deploys, cards, block_ids) = deploys_of(t, height)?;
+  let (deploys, cards, block_ids) = deploys_of(t, &mut w, height, block)?;
   for (&i, (insc, ct, code)) in &deploys {
     let id = (height, i);
     let hash = hex::encode(Sha256::digest(code));
@@ -905,7 +968,7 @@ fn index_block(db: &store::Db, t: &Trees, height: u64, block: &RpcBlock, raw: &H
     view.deploys.borrow_mut().insert(id, Rc::new(code.clone()));
   }
   let view = Rc::new(view);
-  let mut ctx = BlockCtx { height, time, view: view.clone(), budget: vm::BLOCK_FUEL_BUDGET, raw, births: HashMap::new() };
+  let mut ctx = BlockCtx { height, time, view: view.clone(), budget: vm::BLOCK_FUEL_BUDGET, pool: vm::FLOOR_POOL, write_bytes: 0, raw, births: HashMap::new() };
   let (mut n_tx, mut n_calls) = (0, 0);
   // 2. transactions in order: parcels and calls
   for (idx, tx) in block.tx.iter().enumerate() {
@@ -1293,7 +1356,7 @@ pub fn dalk_view(config: &Config, id: Id, inputs: &[u128], height: u64) -> Resul
   let db = ii::db_of(config)?;
   let view: Rc<dyn StateView> = Rc::new(DbView { wasm: db.open_tree("dalk_wasm")?, storage: db.open_tree("dalk_storage")?, ledger: db.open_tree("dalk_ledger")? });
   let env = vm::CallEnv { height, tx: u32::MAX, time: 0, target: id, fuel: 1_000_000, calldata: vm::calldata(inputs), ..Default::default() };
-  Ok(vm::execute(&ENGINE, view, &env))
+  Ok(vm::execute(view, &env))
 }
 
 pub fn token_info(config: &Config, id: Id, height: u64) -> TokenInfo {
@@ -1625,7 +1688,7 @@ fn sender_claimed_in(t: &Trees, db: Option<&store::Db>, id: Id, sender: [u8; 20]
       sender: Some(sender),
       ..Default::default()
     };
-    let r = vm::execute(&ENGINE, view, &env);
+    let r = vm::execute(view, &env);
     if r.ok {
       return Ok(Some(r.ret.first() == Some(&1)));
     }
@@ -1960,7 +2023,7 @@ fn simulate_at(db: &store::Db, height: u64, time: u64, target: Id, inputs: &[u12
     ..Default::default()
   };
   let view: Rc<dyn StateView> = Rc::new(SimView { db: base, born: birth });
-  let result = vm::execute(&ENGINE, view, &env);
+  let result = vm::execute(view, &env);
   let born = born.filter(|_| result.ok);
   Ok(SimOutcome { result, born })
 }
@@ -2037,6 +2100,39 @@ mod tests {
       assert!(canon_of(old).is_none(), "{old}");
     }
   }
+  /// A one-script Doginals envelope (§4.1): `ord`, the piece count, the content type, then countdown
+  /// and chunk pairs, each chunk pushed with OP_PUSHDATA1 at most.
+  fn envelope(ct: &str, body: &[u8]) -> String {
+    fn push(s: &mut Vec<u8>, d: &[u8]) {
+      match d.len() {
+        0 => s.push(0),
+        1..=75 => s.push(d.len() as u8),
+        _ => {
+          s.push(0x4c);
+          s.push(d.len() as u8);
+        }
+      }
+      s.extend_from_slice(d);
+    }
+    fn number(n: u64) -> Vec<u8> {
+      let mut b = n.to_le_bytes().to_vec();
+      while b.last() == Some(&0) {
+        b.pop();
+      }
+      b
+    }
+    let chunks: Vec<&[u8]> = body.chunks(240).collect();
+    let mut s = Vec::new();
+    push(&mut s, b"ord");
+    push(&mut s, &number(chunks.len() as u64));
+    push(&mut s, ct.as_bytes());
+    for (k, ch) in chunks.iter().enumerate() {
+      push(&mut s, &number((chunks.len() - 1 - k) as u64));
+      push(&mut s, ch);
+    }
+    hex::encode(s)
+  }
+
   fn txj(txid: &str, vin: serde_json::Value, vout: serde_json::Value) -> serde_json::Value {
     serde_json::json!({ "txid": txid, "vin": vin, "vout": vout })
   }
@@ -2056,14 +2152,11 @@ mod tests {
     let db = store::Db::temporary().unwrap();
     let t = Trees::open(&db).unwrap();
     let body = hex::decode(include_str!("vectors/howl-deploy.hex").trim()).unwrap();
-    let insc = "ca11ac36f54684b7b633d8e7f512896ed2cde837987195158dc61586f8b78d79i0";
-    t.seq.insert(ii::seq_key(6474082, 35), bincode::serialize(&SeqEntry { id: insc.into(), kinds: 0, time: 0 }).unwrap()).unwrap();
-    let rec = crate::InscriptionContentRecord { content_type: "application/wasm".into(), body, delegate: None };
-    t.content.insert(insc.as_bytes(), bincode::serialize(&rec).unwrap()).unwrap();
+    let _insc = "ca11ac36f54684b7b633d8e7f512896ed2cde837987195158dc61586f8b78d79i0";
     let mut st = State { next_height: 6474082, ..Default::default() };
     // block 1: the deploy at index 35
     let mut txs = filler(35, 6474082);
-    txs.push(txj("109d44ed4c7c78ae5bc0086f55df65b87773e3327af915fed215139ce54f6959", serde_json::json!([{ "txid": "ca11ac36f54684b7b633d8e7f512896ed2cde837987195158dc61586f8b78d79", "vout": 0 }]), serde_json::json!([{ "value": 0.001, "n": 0, "scriptPubKey": { "hex": "76a9145a21f9448e65dc1657385e2b79fb08590845a6cf88ac" } }])));
+    txs.push(txj("109d44ed4c7c78ae5bc0086f55df65b87773e3327af915fed215139ce54f6959", serde_json::json!([{ "txid": "ca11ac36f54684b7b633d8e7f512896ed2cde837987195158dc61586f8b78d79", "vout": 0, "scriptSig": { "hex": envelope("application/wasm", &body) } }]), serde_json::json!([{ "value": 0.001, "n": 0, "scriptPubKey": { "hex": "76a9145a21f9448e65dc1657385e2b79fb08590845a6cf88ac" } }])));
     st.next_height = 6474083;
     index_block(&db, &t, 6474082, &block(6474082, txs), &HashMap::new(), &st).unwrap();
     // block 2: the claim at index 15
@@ -2267,12 +2360,10 @@ mod tests {
     let body = hex::decode(include_str!("vectors/proof-deploy.hex").trim()).unwrap();
     // below PRINT_BLOCK_LOCK_END: the original gate, block lock included
     let h0 = 6_470_000u64;
-    let insc = format!("{}i0", "ab".repeat(32));
-    t.seq.insert(ii::seq_key(h0, 1), bincode::serialize(&SeqEntry { id: insc.clone(), kinds: 0, time: 0 }).unwrap()).unwrap();
-    t.content.insert(insc.as_bytes(), bincode::serialize(&crate::InscriptionContentRecord { content_type: "application/wasm".into(), body, delegate: None }).unwrap()).unwrap();
+    let _insc = format!("{}i0", "ab".repeat(32));
     let mut st = State { next_height: h0 + 1, ..Default::default() };
     let mut txs = filler(1, h0);
-    txs.push(txj(&"ab".repeat(32), serde_json::json!([{}]), serde_json::json!([{ "value": 0.001, "n": 0, "scriptPubKey": { "hex": "51" } }])));
+    txs.push(txj(&"ab".repeat(32), serde_json::json!([{ "scriptSig": { "hex": envelope("application/wasm", &body) } }]), serde_json::json!([{ "value": 0.001, "n": 0, "scriptPubKey": { "hex": "51" } }])));
     index_block(&db, &t, h0, &block(h0, txs), &HashMap::new(), &st).unwrap();
     let meta: DeployMeta = serde_json::from_slice(&t.get(T_CODE, &id_key((h0, 1))).unwrap().unwrap()).unwrap();
     assert_eq!(canon_of(&meta.code_hash).map(|c| c.0), Some("proof"));
@@ -2367,12 +2458,10 @@ mod tests {
     let t = Trees::open(&db).unwrap();
     let body = hex::decode(include_str!("vectors/shibkane-deploy.hex").trim()).unwrap();
     let h0 = 6_490_000u64;
-    let insc = format!("{}i0", "cd".repeat(32));
-    t.seq.insert(ii::seq_key(h0, 1), bincode::serialize(&SeqEntry { id: insc.clone(), kinds: 0, time: 0 }).unwrap()).unwrap();
-    t.content.insert(insc.as_bytes(), bincode::serialize(&crate::InscriptionContentRecord { content_type: "application/wasm".into(), body, delegate: None }).unwrap()).unwrap();
+    let _insc = format!("{}i0", "cd".repeat(32));
     let mut st = State { next_height: h0 + 1, ..Default::default() };
     let mut txs = filler(1, h0);
-    txs.push(txj(&"cd".repeat(32), serde_json::json!([{}]), serde_json::json!([{ "value": 0.001, "n": 0, "scriptPubKey": { "hex": "51" } }])));
+    txs.push(txj(&"cd".repeat(32), serde_json::json!([{ "scriptSig": { "hex": envelope("application/wasm", &body) } }]), serde_json::json!([{ "value": 0.001, "n": 0, "scriptPubKey": { "hex": "51" } }])));
     index_block(&db, &t, h0, &block(h0, txs), &HashMap::new(), &st).unwrap();
     let meta: DeployMeta = serde_json::from_slice(&t.get(T_CODE, &id_key((h0, 1))).unwrap().unwrap()).unwrap();
     assert!(canon_of(&meta.code_hash).is_none());
@@ -2408,12 +2497,10 @@ mod tests {
     let body = hex::decode(include_str!("vectors/proof-deploy.hex").trim()).unwrap();
     let end = PRINT_BLOCK_LOCK_END;
     let h0 = end - 2;
-    let insc = format!("{}i0", "ef".repeat(32));
-    t.seq.insert(ii::seq_key(h0, 1), bincode::serialize(&SeqEntry { id: insc.clone(), kinds: 0, time: 0 }).unwrap()).unwrap();
-    t.content.insert(insc.as_bytes(), bincode::serialize(&crate::InscriptionContentRecord { content_type: "application/wasm".into(), body, delegate: None }).unwrap()).unwrap();
+    let _insc = format!("{}i0", "ef".repeat(32));
     let mut st = State { next_height: h0 + 1, ..Default::default() };
     let mut txs = filler(1, h0);
-    txs.push(txj(&"ef".repeat(32), serde_json::json!([{}]), serde_json::json!([{ "value": 0.001, "n": 0, "scriptPubKey": { "hex": "51" } }])));
+    txs.push(txj(&"ef".repeat(32), serde_json::json!([{ "scriptSig": { "hex": envelope("application/wasm", &body) } }]), serde_json::json!([{ "value": 0.001, "n": 0, "scriptPubKey": { "hex": "51" } }])));
     index_block(&db, &t, h0, &block(h0, txs), &HashMap::new(), &st).unwrap();
     let program = (h0, 1);
     let p2pkh = hex::decode("76a914000000000000000000000000000000000000000088ac").unwrap();

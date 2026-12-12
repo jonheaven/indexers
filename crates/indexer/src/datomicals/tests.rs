@@ -1,4 +1,4 @@
-//! Every vector file of github.com/jonheaven/datomicals (v1.0), loaded as published: the
+//! Every vector file of github.com/jonheaven/datomicals (v1.1.1), loaded as published: the
 //! stateless rules, and `ledger.json` replayed block by block (with rewinds) through the real
 //! ledger and store, compared with the reference snapshot after every step.
 
@@ -282,11 +282,19 @@ fn transfers() {
   }
 }
 
+/// A mod.json case's updates: the strict-CBOR bytes when given (JSON cannot tell $a 1.0 from 1).
+fn mod_updates(c: &Json) -> Vec<Value> {
+  match c.get("updates_cbor").and_then(Json::as_array) {
+    Some(raw) => raw.iter().map(|x| cbor::decode(&h(x)).unwrap_or_else(|e| panic!("{}: {}", c["name"], e.0))).collect(),
+    None => c["updates"].as_array().unwrap().iter().map(val).collect(),
+  }
+}
+
 #[test]
 fn mod_folding() {
   let v = vec_file("mod.json");
   for c in v["cases"].as_array().unwrap() {
-    let ups: Vec<Value> = c["updates"].as_array().unwrap().iter().map(val).collect();
+    let ups = mod_updates(c);
     assert_eq!(rules::fold_state(ups.iter()).to_json(), c["state"], "{}", c["name"]);
   }
 }
@@ -581,4 +589,104 @@ fn rule_patterns_agree_with_a_reference_corpus() {
     }
   }
   println!("{} patterns, {n} matches agree", corpus.as_array().unwrap().len());
+}
+
+
+/// Spec 1.1.0 section 4.3 rule 6: the hash-type byte of input 0's signature (profile2.json).
+#[test]
+fn profile2_envelope_sighash() {
+  let v = vec_file("profile2.json");
+  let cases = v["envelope_sighash"].as_array().unwrap();
+  assert_eq!(cases.len(), 5);
+  for c in cases {
+    let e = rules::parse_envelope(&h(&c["script_sig"])).unwrap_or_else(|| panic!("{}", c["name"]));
+    assert_eq!(*e.sig.last().unwrap() as u64, c["hash_type"].as_u64().unwrap(), "{}", c["name"]);
+    assert_eq!(e.signs_all(), c["signed_all"].as_bool().unwrap(), "{}", c["name"]);
+  }
+}
+
+/// The reveal's input-0 scriptSig with its signature's hash-type byte set to ht.
+fn with_hash_type(script_hex: &str, ht: u8) -> String {
+  let mut s = hex::decode(script_hex).unwrap();
+  let Some(e) = rules::parse_envelope(&s) else { return script_hex.to_string() };
+  if e.op == rules::OP_CONTINUATION || e.sig.is_empty() {
+    return script_hex.to_string();
+  }
+  let l = e.redeem.len();
+  let prefix = if l <= 75 { 1 } else if l <= 255 { 2 } else { 3 };
+  let at = s.len() - l - prefix - 1;
+  assert_eq!(s[at], *e.sig.last().unwrap());
+  s[at] = ht;
+  let out = hex::encode(&s);
+  assert_eq!(*rules::parse_envelope(&s).unwrap().sig.last().unwrap(), ht);
+  out
+}
+
+/// profile2.json "ledger": every reveal of ledger.json re-signed with another hash type creates
+/// no atomical under the current rules (profile2_height 0). Unchanged hash types are
+/// ledger_scenarios itself; the 1.0 rules (profile2_height null) are not built here.
+#[test]
+fn profile2_ledger_replays() {
+  let p2 = vec_file("profile2.json");
+  let v = vec_file("ledger.json");
+  for case in p2["ledger"].as_array().unwrap() {
+    let (Some(0), Some(ht)) = (case["profile2_height"].as_u64(), case["mutate_hash_type"].as_u64()) else { continue };
+    let mut changed = 0;
+    for sc in v["scenarios"].as_array().unwrap() {
+      let name = sc["name"].as_str().unwrap();
+      let activation = sc["activation"].as_u64().unwrap();
+      let db = store::Db::temporary().unwrap();
+      let t = Trees::open(&db).unwrap();
+      let mut states: Vec<State> = Vec::new();
+      let mut st = State::default();
+      for (n, step) in sc["steps"].as_array().unwrap().iter().enumerate() {
+        if step["rewind"].as_bool() == Some(true) {
+          let tip = st.next_height - 1;
+          st = states.pop().unwrap();
+          undo_block(&t, tip, &st).unwrap();
+        } else {
+          let mut blk = step["block"].clone();
+          for tx in blk["txs"].as_array_mut().unwrap() {
+            if let Some(in0) = tx["inputs"].as_array_mut().unwrap().first_mut() {
+              let old = in0["script_sig"].as_str().unwrap().to_string();
+              let new = with_hash_type(&old, ht as u8);
+              if new != old {
+                changed += 1;
+              }
+              in0["script_sig"] = json!(new);
+            }
+          }
+          let b = block_of(&blk);
+          let mut next = st.clone();
+          next.next_height = b.height + 1;
+          next.hashes.push_back((b.height, b.hash.clone()));
+          index_block(&t, &b, activation, &next).unwrap();
+          states.push(st);
+          st = next;
+        }
+        let got = snapshot(&t, st.next_height - 1);
+        assert!(got["atomicals"].as_object().unwrap().is_empty(), "{} {name} step {n}: {}", case["name"], got["atomicals"]);
+      }
+    }
+    assert!(changed > 0);
+  }
+}
+
+/// The map fold equals the 1.0 list fold (its oracle) on every mod.json case, and is linear.
+#[test]
+fn mod_fold_matches_the_list_oracle() {
+  let v = vec_file("mod.json");
+  for c in v["cases"].as_array().unwrap() {
+    let ups = mod_updates(c);
+    assert_eq!(rules::fold_state(ups.iter()), rules::fold_state_list(ups.iter()), "{}", c["name"]);
+  }
+  let init = Value::Map((0..28_000).map(|i| (format!("k{i}"), Value::Int(i))).collect());
+  let mut ups = vec![init];
+  for i in 0..100 {
+    ups.push(Value::Map(vec![(format!("k{}", i * 7), Value::Int(-1)), (format!("n{i}"), Value::Bool(true))]));
+  }
+  let t0 = std::time::Instant::now();
+  let s = rules::fold_state(ups.iter());
+  assert!(t0.elapsed().as_secs() < 5);
+  assert_eq!(s, rules::fold_state_list(ups.iter()));
 }

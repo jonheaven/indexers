@@ -1,0 +1,886 @@
+{
+ "protocol": "dalkanes",
+ "spec_version": "0.5.1",
+ "source": "dogex src/alkanes/profile_vectors.rs (each case runs once under the 0.4 rules and once under the 0.5 rules) and src/alkanes/profile.rs tests",
+ "notes": "What spec 0.5 changed (§25), case by case. `profile1` is the 0.4 outcome, `profile2` the 0.5.1 outcome (the current rules, from activation; dogex calls them profile 2). Execution cases run the module `wat` as the top-level contract 1:0 at height 50 with no calldata; `contracts` are other ids reachable through call/staticcall. `profile2.fuel_used` is the absolute figure under 0.5.1. `fuel_delta` = fuel_used(0.5.1) - fuel_used(0.4) - the code fee (8 fuel per code byte, §6.2) of every frame listed in `code_fee_frames` (`self` or a contract id, once per frame that was instantiated); since 0.5.1 compiles eagerly, the delta also removes the lazy translation fuel 0.4 charged. `fuel_used_is_code_fee` means fuel_used equals the code fee of `self` alone. A side marked `not_run` is not executed by the tests: its result depends on the host (a 4 GiB allocation). block_fuel: grants under 0.4 and under 0.5.1 (§6.2) for calls in tx order, with the 10,000,000 floor pool. deploy: decoding under 0.4 and under 0.5 (§4.1, §4.2); candidate is whether the body is looked at at all, deploy whether it yields code.",
+ "constants": {
+  "P2_MAX_MEMORY_BYTES": 33554432,
+  "P2_MAX_TABLE_ELEMENTS": 65536,
+  "P2_MAX_MEMORIES": 1,
+  "P2_MAX_TABLES": 1,
+  "P2_MAX_INSTANCES": 1,
+  "P2_CODE_FUEL_PER_BYTE": 8,
+  "P2_RETURN_DATA_FUEL_PER_BYTE": 1,
+  "P2_LOG_FUEL_BASE": 100,
+  "P2_LOG_FUEL_PER_BYTE": 1,
+  "P2_MAX_LOGS_PER_CALL": 64,
+  "P2_MIN_MESSAGE_FUEL": 100000,
+  "MAX_RECURSION_DEPTH": 1000,
+  "MAX_STACK_HEIGHT": 1000000,
+  "P2_FREE_MEMORY_PAGES": 16,
+  "P2_MEMORY_FUEL_PER_PAGE": 1024,
+  "P2_MAX_FUNCTION_LOCALS": 1024,
+  "P2_SHA256_FUEL_PER_BYTE": 3,
+  "P2_MAX_CALL_WRITE_BYTES": 65536,
+  "P2_MAX_BLOCK_WRITE_BYTES": 4194304,
+  "P2_FLOOR_POOL": 10000000
+ },
+ "execution": [
+  {
+   "name": "memory_over_cap_fails_instantiation",
+   "wat": "(module (memory (export \"memory\") 513) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true
+   },
+   "profile2": {
+    "ok": false,
+    "error_prefix": "instantiate",
+    "fuel_used_is_code_fee": true,
+    "fuel_used": 512
+   }
+  },
+  {
+   "name": "memory_at_cap_instantiates",
+   "wat": "(module (memory (export \"memory\") 512) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true
+   },
+   "profile2": {
+    "ok": true,
+    "code_fee_frames": [
+     "self"
+    ],
+    "fuel_delta": 507876,
+    "fuel_used": 508418,
+    "note": "512 pages pay (512 - 16) x 1,024 = 507,904 at instantiation (0.5.1 §6.2); no lazy translation fuel (28 under 0.4)"
+   }
+  },
+  {
+   "name": "memory_4gib_fails_instantiation",
+   "wat": "(module (memory (export \"memory\") 65536) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "not_run": "allocates 4 GiB at instantiation; ok or not depends on the host (audit A1)"
+   },
+   "profile2": {
+    "ok": false,
+    "error_prefix": "instantiate",
+    "fuel_used_is_code_fee": true,
+    "fuel_used": 520
+   }
+  },
+  {
+   "name": "memory_grow_past_cap_returns_minus_one",
+   "wat": "(module (import \"env\" \"return_data\" (func $ret (param i32 i32))) (memory (export \"memory\") 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (i32.store (i32.const 0) (memory.grow (i32.const 512))) (call $ret (i32.const 0) (i32.const 4)) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true,
+    "return_hex": "01000000"
+   },
+   "profile2": {
+    "ok": true,
+    "return_hex": "ffffffff",
+    "code_fee_frames": [
+     "self"
+    ],
+    "fuel_delta": -524424,
+    "note": "profile 1 pays wasmi's growth fee (33,554,432 bytes / 64 = 524,288) for the pages it got; profile 2 is refused before the fee, pays 4 for return_data, and no lazy translation fuel (140 under 0.4)",
+    "fuel_used": 970
+   }
+  },
+  {
+   "name": "memory64_module_rejected",
+   "wat": "(module (memory (export \"memory\") i64 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true
+   },
+   "profile2": {
+    "ok": false,
+    "error_prefix": "module",
+    "fuel_used_is_code_fee": true,
+    "fuel_used": 504
+   }
+  },
+  {
+   "name": "second_memory_rejected",
+   "wat": "(module (memory (export \"memory\") 1) (memory 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true
+   },
+   "profile2": {
+    "ok": false,
+    "error_prefix": "module",
+    "fuel_used_is_code_fee": true,
+    "fuel_used": 520
+   }
+  },
+  {
+   "name": "float_instruction_rejected",
+   "wat": "(module (memory (export \"memory\") 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (drop (f32.add (f32.const 1) (f32.const 2))) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true
+   },
+   "profile2": {
+    "ok": false,
+    "error_prefix": "module",
+    "fuel_used_is_code_fee": true,
+    "fuel_used": 600
+   }
+  },
+  {
+   "name": "table_over_cap_fails_instantiation",
+   "wat": "(module (memory (export \"memory\") 1) (table 65537 funcref) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true
+   },
+   "profile2": {
+    "ok": false,
+    "error_prefix": "instantiate",
+    "fuel_used_is_code_fee": true,
+    "fuel_used": 568
+   }
+  },
+  {
+   "name": "deep_recursion_traps",
+   "wat": "(module (memory (export \"memory\") 1) (func $f (call $f)) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (call $f) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": false,
+    "error_prefix": "trap"
+   },
+   "profile2": {
+    "ok": false,
+    "error_prefix": "trap",
+    "code_fee_frames": [
+     "self"
+    ],
+    "fuel_delta": -70,
+    "fuel_used": 3696,
+    "note": "no lazy translation fuel (70 under 0.4)"
+   }
+  },
+  {
+   "name": "return_data_costs_per_byte",
+   "wat": "(module (import \"env\" \"return_data\" (func $ret (param i32 i32))) (memory (export \"memory\") 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (call $ret (i32.const 0) (i32.const 20000)) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true,
+    "return_len": 16384
+   },
+   "profile2": {
+    "ok": true,
+    "return_len": 16384,
+    "code_fee_frames": [
+     "self"
+    ],
+    "fuel_delta": 16300,
+    "fuel_used": 17283,
+    "note": "16,384 for return_data; no lazy translation fuel (84 under 0.4)"
+   }
+  },
+  {
+   "name": "log_costs_and_is_capped",
+   "wat": "(module (import \"env\" \"log\" (func $log (param i32 i32))) (memory (export \"memory\") 1) (data (i32.const 0) \"0123456789\") (func (export \"__dalk_execute\") (param i32 i32) (result i32) (local $i i32) (loop $l (call $log (i32.const 0) (i32.const 10)) (local.set $i (i32.add (local.get $i) (i32.const 1))) (br_if $l (i32.lt_u (local.get $i) (i32.const 100)))) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true,
+    "logs_len": 100
+   },
+   "profile2": {
+    "ok": true,
+    "logs_len": 64,
+    "code_fee_frames": [
+     "self"
+    ],
+    "fuel_delta": 10790,
+    "fuel_used": 12650,
+    "note": "100 logs x (100 + 10) = 11,000; no lazy translation fuel (210 under 0.4)"
+   }
+  },
+  {
+   "name": "nested_call_with_zero_fuel_does_not_run",
+   "wat": "(module (import \"env\" \"call\" (func $call (param i64 i64 i32 i32 i32 i32 i64) (result i32))) (import \"env\" \"return_data\" (func $ret (param i32 i32))) (memory (export \"memory\") 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (i32.store (i32.const 0) (call $call (i64.const 9) (i64.const 2) (i32.const 0) (i32.const 0) (i32.const 100) (i32.const 8) (i64.const 0))) (call $ret (i32.const 0) (i32.const 4)) (i32.const 0)))",
+   "contracts": {
+    "9:2": "(module (memory (export \"memory\") 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (loop $l (br $l)) (i32.const 0)))"
+   },
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true,
+    "return_hex": "ffffffff",
+    "note": "the child runs with 1 fuel and traps out of fuel; wasmi 1.1.0 traps before taking a charge that does not fit, so the child reports 0 used and the free unit is never billed"
+   },
+   "profile2": {
+    "ok": true,
+    "return_hex": "ffffffff",
+    "code_fee_frames": [
+     "self"
+    ],
+    "fuel_delta": -220,
+    "note": "the child is not loaded and the call returns -1 at once; +4 for return_data, and no lazy translation fuel (224 under 0.4)",
+    "fuel_used": 11289
+   }
+  },
+  {
+   "name": "nested_frames_pay_their_code_fee",
+   "wat": "(module (import \"env\" \"call\" (func $call (param i64 i64 i32 i32 i32 i32 i64) (result i32))) (import \"env\" \"return_data\" (func $ret (param i32 i32))) (memory (export \"memory\") 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (i32.store (i32.const 0) (call $call (i64.const 9) (i64.const 2) (i32.const 0) (i32.const 0) (i32.const 100) (i32.const 8) (i64.const 100000))) (call $ret (i32.const 0) (i32.const 4)) (i32.const 0)))",
+   "contracts": {
+    "9:2": "(module (memory (export \"memory\") 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (i32.const 0)))"
+   },
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true,
+    "return_hex": "00000000"
+   },
+   "profile2": {
+    "ok": true,
+    "return_hex": "00000000",
+    "code_fee_frames": [
+     "self",
+     "9:2"
+    ],
+    "fuel_delta": -262,
+    "fuel_used": 11811,
+    "note": "+4 for return_data, and no lazy translation fuel (266 under 0.4, for both frames)"
+   }
+  },
+  {
+   "name": "code_fee_larger_than_the_grant",
+   "wat": "(module (memory (export \"memory\") 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (i32.const 0)))",
+   "fuel": 10,
+   "profile1": {
+    "ok": false,
+    "error_prefix": "trap",
+    "note": "10 fuel does not cover the function's first charge, so the call traps out of fuel (wasmi 1.1.0 leaves the 10 unspent, so fuel_used is 0)"
+   },
+   "profile2": {
+    "ok": false,
+    "error_prefix": "out of fuel",
+    "fuel_used": 10
+   }
+  },
+  {
+   "name": "initial_memory_above_16_pages_pays",
+   "wat": "(module (memory (export \"memory\") 17) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true
+   },
+   "profile2": {
+    "ok": true,
+    "code_fee_frames": [
+     "self"
+    ],
+    "fuel_delta": 996,
+    "note": "1,024 fuel for the one page above the free 16 (0.5.1 §6.2); no lazy translation fuel (28 under 0.4)",
+    "fuel_used": 1530
+   }
+  },
+  {
+   "name": "too_many_locals_fails_to_decode",
+   "wat": "(module (memory (export \"memory\") 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (local i64 i64) (local i32) (local i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true
+   },
+   "profile2": {
+    "ok": false,
+    "error_prefix": "module",
+    "fuel_used_is_code_fee": true,
+    "note": "2 params + 1,023 locals = 1,025, over the cap of 1,024 (0.5.1 §6.2)",
+    "fuel_used": 544
+   }
+  },
+  {
+   "name": "locals_at_the_cap_decode",
+   "wat": "(module (memory (export \"memory\") 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (local i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true
+   },
+   "profile2": {
+    "ok": true,
+    "code_fee_frames": [
+     "self"
+    ],
+    "fuel_delta": -49,
+    "note": "2 params + 1,022 locals = 1,024; no lazy translation fuel (49 under 0.4)",
+    "fuel_used": 530
+   }
+  },
+  {
+   "name": "host_charge_that_does_not_fit_traps",
+   "wat": "(module (import \"env\" \"return_data\" (func $ret (param i32 i32))) (import \"env\" \"sha256\" (func $sha (param i32 i32 i32) (result i32))) (memory (export \"memory\") 2) (data (i32.const 0) \"ab\") (func (export \"__dalk_execute\") (param i32 i32) (result i32) (call $ret (i32.const 0) (i32.const 2)) (drop (call $sha (i32.const 0) (i32.const 65536) (i32.const 100))) (i32.const 77)))",
+   "fuel": 100000,
+   "profile1": {
+    "ok": false,
+    "error_prefix": "status 77",
+    "return_hex": "6162",
+    "note": "0.4: sha256 cost a flat 2,000, which fitted; the guest returned status 77 and kept its return data"
+   },
+   "profile2": {
+    "ok": false,
+    "error_prefix": "trap",
+    "return_hex": "",
+    "code_fee_frames": [
+     "self"
+    ],
+    "note": "0.5.1: sha256 of 65,536 bytes costs 198,608, which does not fit; the frame traps inside the import without taking it (fuel_used 1,270: the code fee 1,264 and the 6 used before the import, return_data's 2 included) and its return data is empty",
+    "fuel_used": 1270
+   }
+  },
+  {
+   "name": "sha256_costs_per_byte",
+   "wat": "(module (import \"env\" \"sha256\" (func $sha (param i32 i32 i32) (result i32))) (memory (export \"memory\") 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (drop (call $sha (i32.const 0) (i32.const 1000) (i32.const 2000))) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true
+   },
+   "profile2": {
+    "ok": true,
+    "code_fee_frames": [
+     "self"
+    ],
+    "fuel_delta": 2895,
+    "note": "2,000 + 3 x 1,000 bytes (0.5.1 §7.4); 0.4 charged 2,000",
+    "fuel_used": 5899
+   }
+  },
+  {
+   "name": "storage_bytes_per_call_capped",
+   "wat": "(module (import \"env\" \"storage_set\" (func $set (param i32 i32 i32 i32))) (memory (export \"memory\") 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (local $i i32) (loop $l (i32.store8 (i32.const 0) (local.get $i)) (call $set (i32.const 0) (i32.const 1) (i32.const 16) (i32.const 4096)) (local.set $i (i32.add (local.get $i) (i32.const 1))) (br_if $l (i32.lt_u (local.get $i) (i32.const 17)))) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true
+   },
+   "profile2": {
+    "ok": false,
+    "error_prefix": "trap",
+    "note": "writes of 1 + 4,096 bytes: the 16th takes the call tree to 65,552, past 65,536, and the frame traps (0.5.1 §7.1)",
+    "fuel_used": 82906
+   }
+  },
+  {
+   "name": "nested_call_fee_before_the_id_check",
+   "wat": "(module (import \"env\" \"staticcall\" (func $sc (param i64 i64 i32 i32 i32 i32 i64) (result i32))) (import \"env\" \"return_data\" (func $ret (param i32 i32))) (memory (export \"memory\") 1) (func (export \"__dalk_execute\") (param i32 i32) (result i32) (i32.store (i32.const 0) (call $sc (i64.const -1) (i64.const 0) (i32.const 0) (i32.const 0) (i32.const 16) (i32.const 8) (i64.const 50000))) (call $ret (i32.const 0) (i32.const 4)) (i32.const 0)))",
+   "fuel": 1000000,
+   "profile1": {
+    "ok": true,
+    "return_hex": "ffffffff"
+   },
+   "profile2": {
+    "ok": true,
+    "return_hex": "ffffffff",
+    "code_fee_frames": [
+     "self"
+    ],
+    "note": "the 10,000 base charge is taken before the id is checked (0.5.1 §7.6): 11,329 = 10,000 + the code fee 1,320 + 9 (instructions and 4 for return_data). dogex 0.5.0 checked the id first and charged nothing",
+    "fuel_used": 11329
+   }
+  }
+ ],
+ "block_fuel": [
+  {
+   "name": "spent_budget_still_grants_the_floor",
+   "budget": "0",
+   "requested_fuel": [
+    "5000000",
+    "30000",
+    "0"
+   ],
+   "profile1": {
+    "granted": [
+     "0",
+     "0",
+     "0"
+    ]
+   },
+   "profile2": {
+    "granted": [
+     "100000",
+     "30000",
+     "1"
+    ]
+   }
+  },
+  {
+   "name": "budget_above_the_floor_is_first_come",
+   "budget": "2000000",
+   "requested_fuel": [
+    "9000000"
+   ],
+   "profile1": {
+    "granted": [
+     "2000000"
+    ]
+   },
+   "profile2": {
+    "granted": [
+     "2000000"
+    ]
+   }
+  },
+  {
+   "name": "budget_below_the_floor",
+   "budget": "50000",
+   "requested_fuel": [
+    "5000000"
+   ],
+   "profile1": {
+    "granted": [
+     "50000"
+    ]
+   },
+   "profile2": {
+    "granted": [
+     "100000"
+    ]
+   }
+  },
+  {
+   "name": "floor_pool_caps_the_floor",
+   "budget": "0",
+   "requested_fuel": [
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000",
+    "5000000"
+   ],
+   "profile1": {
+    "granted": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ]
+   },
+   "profile2": {
+    "granted": [
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "100000",
+     "0",
+     "0"
+    ]
+   },
+   "note": "With the budget spent, the floor hands out at most 10,000,000 per block (0.5.1): 100 floors of 100,000, then nothing."
+  }
+ ],
+ "deploy": [
+  {
+   "name": "raw_wasm",
+   "content_type": "application/wasm",
+   "body_hex": "0061736d01000000",
+   "profile1": {
+    "candidate": true,
+    "deploy": true
+   },
+   "profile2": {
+    "candidate": true,
+    "deploy": true
+   }
+  },
+  {
+   "name": "gzip_one_member",
+   "content_type": "application/wasm+gzip",
+   "body_hex": "1f8b08000000000002ff63482cce656460600000ce334b1c08000000",
+   "profile1": {
+    "candidate": true,
+    "deploy": true
+   },
+   "profile2": {
+    "candidate": true,
+    "deploy": true
+   }
+  },
+  {
+   "name": "framed_gzip",
+   "content_type": "application/wasm",
+   "body_hex": "00414c4b011f8b08000000000002ff63482cce656460600000ce334b1c08000000",
+   "profile1": {
+    "candidate": true,
+    "deploy": true
+   },
+   "profile2": {
+    "candidate": true,
+    "deploy": true
+   }
+  },
+  {
+   "name": "gzip_trailing_byte",
+   "content_type": "application/wasm+gzip",
+   "body_hex": "1f8b08000000000002ff63482cce656460600000ce334b1c0800000000",
+   "profile1": {
+    "candidate": true,
+    "deploy": true
+   },
+   "profile2": {
+    "candidate": true,
+    "deploy": false
+   }
+  },
+  {
+   "name": "gzip_two_members",
+   "content_type": "application/wasm+gzip",
+   "body_hex": "1f8b08000000000002ff63482cce656460600000ce334b1c080000001f8b08000000000002ff63482cce656460600000ce334b1c08000000",
+   "profile1": {
+    "candidate": true,
+    "deploy": true
+   },
+   "profile2": {
+    "candidate": true,
+    "deploy": false
+   }
+  },
+  {
+   "name": "framed_gzip_trailing_byte",
+   "content_type": "application/wasm",
+   "body_hex": "00414c4b011f8b08000000000002ff63482cce656460600000ce334b1c0800000000",
+   "profile1": {
+    "candidate": true,
+    "deploy": true
+   },
+   "profile2": {
+    "candidate": true,
+    "deploy": false
+   }
+  },
+  {
+   "name": "gzip_bad_crc",
+   "content_type": "application/wasm+gzip",
+   "body_hex": "1f8b08000000000002ff63482cce656460600000cf334b1c08000000",
+   "profile1": {
+    "candidate": true,
+    "deploy": false
+   },
+   "profile2": {
+    "candidate": true,
+    "deploy": false
+   }
+  },
+  {
+   "name": "stray_prefix_before_wasm",
+   "content_type": "application/wasm",
+   "body_hex": "ff0061736d01000000",
+   "profile1": {
+    "candidate": true,
+    "deploy": true
+   },
+   "profile2": {
+    "candidate": true,
+    "deploy": false
+   }
+  },
+  {
+   "name": "wasm_magic_inside_a_picture",
+   "content_type": "image/png",
+   "body_hex": "89504e470061736d01000000",
+   "profile1": {
+    "candidate": true,
+    "deploy": true
+   },
+   "profile2": {
+    "candidate": false,
+    "deploy": false
+   }
+  }
+ ]
+}

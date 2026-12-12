@@ -39,7 +39,9 @@ pub const ACTIVATION: u64 = rules::ACTIVATION_HEIGHT;
 const STATE_KEY: &[u8] = b"datom_state_v1";
 /// The rules this index was built with. Raising it clears the Datomicals trees and replays from
 /// activation.
-const RULES: u64 = 2; // 2: spec 1.0 (jonheaven/datomicals d6362cb)
+const RULES: u64 = 3; // 2: spec 1.0 (d6362cb); 3: spec 1.1.1 (jonheaven/datomicals 8492c1b)
+/// The spec this index follows.
+pub const SPEC_VERSION: &str = "1.1.1";
 const RULES_KEY: &[u8] = b"datom_rules";
 /// Undo records and block hashes kept for reorgs.
 const KEEP: u64 = 200;
@@ -582,6 +584,9 @@ fn mint_count(kv: &dyn Kv, id: &Id36) -> Result<u64> {
 // ---------------------------------------------------------------------------
 // Rules objects (§10.6, §10.7)
 
+/// Section 10.6 (1.1.1): at most this many entries in a rule's o map.
+const MAX_RULE_OUTPUTS: usize = 64;
+
 fn hex_lower(s: &str) -> bool {
   s.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
@@ -616,7 +621,7 @@ fn valid_rules(obj: Option<&Value>) -> Option<Vec<Rule>> {
     let mut o = Vec::new();
     match r.get("o") {
       None | Some(Value::Null) => {}
-      Some(Value::Map(m)) if !m.is_empty() => {
+      Some(Value::Map(m)) if !m.is_empty() && m.len() <= MAX_RULE_OUTPUTS => {
         for (script_hex, req) in m {
           if script_hex.is_empty() || script_hex.len() % 2 != 0 || !hex_lower(script_hex) || !req.is_map() {
             return None;
@@ -733,6 +738,10 @@ impl<'a> Blk<'a> {
     if e0.op == rules::OP_CONTINUATION {
       return Ok(None);
     }
+    // section 4.3 rule 6 (1.1.0): input 0 signs SIGHASH_ALL; continuations are not checked
+    if !e0.signs_all() {
+      return Ok(None);
+    }
     let Some((ptxid, pvout)) = in0.prev.clone() else { return Ok(None) };
     let Some(c) = self.commit_lookup(&ptxid, pvout)? else { return Ok(None) };
     if c.2 != rules::hash160(&e0.redeem) || c.0 < self.activation || self.height.saturating_sub(c.0) > rules::GENERAL_REVEAL_WINDOW {
@@ -755,6 +764,10 @@ impl<'a> Blk<'a> {
       }
       payload.extend(ej.chunks.concat());
       continuations += 1;
+    }
+    // section 4.4 (1.1.1): an empty payload with input 1 spending the same commit is no operation
+    if payload.is_empty() && tx.inputs.get(1).and_then(|i| i.prev.as_ref()).is_some_and(|(t, _)| *t == ptxid) {
+      return Ok(None);
     }
     Ok(Some(Env {
       op: e0.op,
@@ -1237,11 +1250,13 @@ impl<'a> Blk<'a> {
       if self.height > ckey.0 + rules::SUBNAME_PAYMENT_WINDOW {
         continue;
       }
-      let ok = rule.o.iter().all(|(script_hex, need, tok)| {
+      // section 10.6: decode each o key once, then compare bytes
+      let wants: Vec<(Vec<u8>, &String, &Option<String>)> = rule.o.iter().map(|(s, need, tok)| (hex::decode(s).unwrap_or_default(), need, tok)).collect();
+      let ok = wants.iter().all(|(script, need, tok)| {
         let need: u128 = need.parse().unwrap_or(u128::MAX);
         let tok36 = tok.as_deref().and_then(parse_compact_id);
         tx.outputs.iter().enumerate().any(|(i, o2)| {
-          if hex::encode(&o2.script) != *script_hex {
+          if o2.script != *script {
             return false;
           }
           let have = match (tok, tok36) {
@@ -1252,12 +1267,37 @@ impl<'a> Blk<'a> {
           have >= need
         })
       });
-      if ok {
+      // section 10.5 step 2.5 (1.1.1): the parent is a verified name now (live state)
+      if ok && self.parent_verified(kind, &parent)? {
         self.w.put_json(T_IDX, k_pay(&cid), &Payment { height: self.height, txid: tx.txid.clone() })?;
         done.push(id_s);
       }
     }
     Ok(done)
+  }
+
+  /// Section 10.5 step 2.5: a dmitem's parent is a verified container; a subrealm's parent is a
+  /// verified realm, or a verified subrealm whose own parent passes the same test.
+  fn parent_verified(&self, kind: &str, parent: &Id36) -> Result<bool> {
+    let mut cur = *parent;
+    let want = if kind == "dmitem" { "container" } else { "realm" };
+    loop {
+      let Some(rec) = atom_get(&self.w, &cur)? else { return Ok(false) };
+      let Some(name) = rec.name.as_deref() else { return Ok(false) };
+      match rec.subtype.as_deref() {
+        Some(k) if k == want => {
+          return Ok(rules::name_status(&name_cands(&self.w, k, name)?, self.height) == Some(("verified", cur)));
+        }
+        Some("subrealm") if want == "realm" => {
+          let Some(pp) = rec.parent.as_deref().and_then(parse_compact_id) else { return Ok(false) };
+          if subname_status(&self.w, "subrealm", &pp, name, self.height)? != Some(("verified", cur)) {
+            return Ok(false);
+          }
+          cur = pp;
+        }
+        _ => return Ok(false),
+      }
+    }
   }
 
   /// One transaction in the §18 order. Returns its record when it touched Datomicals.

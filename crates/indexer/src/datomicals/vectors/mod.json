@@ -1,5 +1,6 @@
 {
   "spec": "datomicals mod state",
+  "note": "Each list is folded in order from the empty state; the first entry plays the part of init (spec §12.1).",
   "cases": [
     {
       "name": "set then nested set",
@@ -130,6 +131,155 @@
           ]
         }
       }
+    },
+    {
+      "name": "$a inside a map the update merges into is skipped",
+      "updates": [
+        {
+          "x": {
+            "y": 1
+          }
+        },
+        {
+          "x": {
+            "$a": 1,
+            "z": 2
+          }
+        }
+      ],
+      "state": {
+        "x": {
+          "y": 1,
+          "z": 2
+        }
+      }
+    },
+    {
+      "name": "$a inside a map that replaces a value is stored as it is",
+      "updates": [
+        {
+          "x": {
+            "$a": 1
+          }
+        }
+      ],
+      "state": {
+        "x": {
+          "$a": 1
+        }
+      }
+    },
+    {
+      "name": "a delete cannot remove a nested $a",
+      "updates": [
+        {
+          "x": {
+            "$a": 1,
+            "y": 1
+          }
+        },
+        {
+          "$a": 1,
+          "x": {
+            "$a": true,
+            "y": true
+          }
+        }
+      ],
+      "state": {
+        "x": {
+          "$a": 1
+        }
+      }
+    },
+    {
+      "name": "args below the top level is stored",
+      "updates": [
+        {
+          "args": {
+            "i": true
+          },
+          "x": {
+            "args": 1
+          }
+        }
+      ],
+      "state": {
+        "x": {
+          "args": 1
+        }
+      }
+    },
+    {
+      "name": "$a true is a set, not a delete (booleans are not integers)",
+      "updates": [
+        {
+          "a": 1
+        },
+        {
+          "$a": true,
+          "a": true
+        }
+      ],
+      "updates_cbor": [
+        "a1616101",
+        "a2622461f56161f5"
+      ],
+      "state": {
+        "a": true
+      }
+    },
+    {
+      "name": "$a 1.0 is a set, not a delete (floats are not integers)",
+      "updates": [
+        {
+          "a": 1
+        },
+        {
+          "$a": 1.0,
+          "a": true
+        }
+      ],
+      "updates_cbor": [
+        "a1616101",
+        "a2622461fb3ff00000000000006161f5"
+      ],
+      "state": {
+        "a": true
+      }
+    },
+    {
+      "name": "$a 2 is a set",
+      "updates": [
+        {
+          "a": 1
+        },
+        {
+          "$a": 2,
+          "b": 1
+        }
+      ],
+      "state": {
+        "a": 1,
+        "b": 1
+      }
+    },
+    {
+      "name": "an init with $a 1 is a delete and folds to the empty state",
+      "updates": [
+        {
+          "$a": 1,
+          "subrealms": {
+            "rules": [
+              {
+                "p": "[a-z]+",
+                "bitworkc": "any"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {}
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
  "protocol": "dalkanes",
- "spec_version": "0.3",
+ "spec_version": "0.5.1",
  "cases": [
   {
    "name": "execute_tiny",
@@ -16,7 +16,8 @@
    },
    "expect": {
     "ok": true,
-    "return_hex": "6f6b"
+    "return_hex": "6f6b",
+    "fuel_used": 2541
    }
   },
   {
@@ -37,7 +38,8 @@
    },
    "expect": {
     "ok": true,
-    "return_hex": "2a00000000000000"
+    "return_hex": "2a00000000000000",
+    "fuel_used": 12666
    }
   },
   {
@@ -68,7 +70,8 @@
      "incoming_count_i32_le_at_8": 1,
      "token_block_u64_le_at_16": 9,
      "amount_u128_le_at_32": "777"
-    }
+    },
+    "fuel_used": 1712
    }
   },
   {
@@ -91,7 +94,8 @@
    },
    "expect": {
     "ok": true,
-    "return_hex": "04000000393000000000000000000000"
+    "return_hex": "04000000393000000000000000000000",
+    "fuel_used": 3679
    },
    "notes": "20,000 stored keys load lazily (no key cap). Bytes 0..4: length read for key 12345 (4); 4..8: its value; 12..16: a missing key reads as length 0."
   },
@@ -120,7 +124,8 @@
      "9:2": {
       "6b": "0200000000000000"
      }
-    }
+    },
+    "fuel_used": 44854
    },
    "notes": "Parent writes k=ee, calls the counter twice (2), then staticcalls it (sees 2, returns 3, discarded). Each contract's writes commit under its own id."
   },
@@ -142,7 +147,8 @@
     "return_hex": "64000000000000000000000000000000",
     "ledger_writes": {
      "00000000000000050000000041": "100"
-    }
+    },
+    "fuel_used": 17683
    },
    "notes": "Mint 100 to account 'A', transfer A→A 60 twice (both return 1), A→A 101 returns 0; balance stays 100."
   },
@@ -169,7 +175,8 @@
      "sender_len_i32_le_at_0": 20,
      "sender_at_8": "4242424242424242424242424242424242424242",
      "child_sender_len_i32_le_at_40": -1
-    }
+    },
+    "fuel_used": 14827
    },
    "notes": "With no sender the parent reads -1 at offset 0."
   },
@@ -196,7 +203,8 @@
       "6b": "ee"
      }
     },
-    "ledger_writes": {}
+    "ledger_writes": {},
+    "fuel_used": 19699
    }
   },
   {
@@ -222,7 +230,8 @@
       "6b": "ee"
      }
     },
-    "ledger_writes": {}
+    "ledger_writes": {},
+    "fuel_used": 19707
    }
   },
   {
@@ -252,7 +261,8 @@
       "6b": "0100000000000000"
      }
     },
-    "ledger_writes_note": "exactly one mint of 5 to token 9:2 account 'A' (0x41)"
+    "ledger_writes_note": "exactly one mint of 5 to token 9:2 account 'A' (0x41)",
+    "fuel_used": 49698
    }
   },
   {
@@ -270,7 +280,8 @@
    },
    "expect": {
     "ok": false,
-    "fuel_used": 100000
+    "fuel_used": 99999,
+    "fuel_used_note": "0.5: the code fee is part of fuel_used and wasmi traps with 1 unit it cannot spend (spec 6.3); 0.4 recorded 100000"
    }
   },
   {
@@ -288,7 +299,70 @@
    },
    "expect": {
     "ok": false,
-    "fuel_used_gt": 1000
+    "fuel_used": 3682
+   }
+  },
+  {
+   "name": "trap_in_host_call_keeps_nothing",
+   "source": "spec 0.5.1 §6.4, §7; dogex src/alkanes/host_abi_vectors.rs",
+   "module": "trap_in_host_call.wat",
+   "params": {
+    "height": 50,
+    "tx_index": 3,
+    "block_time": 0,
+    "myself": "1:0",
+    "caller": "0:0",
+    "calldata_hex": "",
+    "fuel": 100000
+   },
+   "expect": {
+    "ok": false,
+    "return_hex": "",
+    "fuel_used": 1262,
+    "fuel_used_note": "the code fee plus the instructions before sha256; the 198,608 sha256 charge is not taken"
+   }
+  },
+  {
+   "name": "negative_out_pointer_is_out_of_bounds",
+   "source": "spec 0.5.1 §7; dogex src/alkanes/host_abi_vectors.rs",
+   "module": "negative_out_pointer.wat",
+   "params": {
+    "height": 50,
+    "tx_index": 3,
+    "block_time": 0,
+    "myself": "1:0",
+    "caller": "0:0",
+    "calldata_hex": "",
+    "fuel": 1000000,
+    "sender_hex": "4242424242424242424242424242424242424242"
+   },
+   "expect": {
+    "ok": true,
+    "decoded": {
+     "negative_ptr_i32_le_at_0": -1,
+     "zero_ptr_i32_le_at_4": 20
+    },
+    "fuel_used": 3287
+   }
+  },
+  {
+   "name": "nested_call_fee_before_checks",
+   "source": "spec 0.5.1 §7.6; dogex src/alkanes/host_abi_vectors.rs",
+   "module": "nested_fee_order.wat",
+   "params": {
+    "height": 50,
+    "tx_index": 3,
+    "block_time": 0,
+    "myself": "1:0",
+    "caller": "0:0",
+    "calldata_hex": "",
+    "fuel": 1000000
+   },
+   "expect": {
+    "ok": true,
+    "return_hex": "ffffffffffffffffffffffff",
+    "fuel_used": 31709,
+    "fuel_used_note": "includes 3 x 10,000: each staticcall pays its base charge though it returns -1"
    }
   }
  ]

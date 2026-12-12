@@ -48,6 +48,22 @@
     {
       "compact": "4b4a7d3d6e1f0c2b9a8877665544332211ffeeddccbbaa009988776655443322i0\n",
       "valid": false
+    },
+    {
+      "compact": "4b4a7d3d6e1f0c2b9a8877665544332211ffeeddccbbaa009988776655443322i+1",
+      "valid": false
+    },
+    {
+      "compact": "4b4a7d3d6e1f0c2b9a8877665544332211ffeeddccbbaa009988776655443322i 1",
+      "valid": false
+    },
+    {
+      "compact": "4b4a7d3d6e1f0c2b9a8877665544332211ffeeddccbbaa009988776655443322i1_0",
+      "valid": false
+    },
+    {
+      "compact": "4b4a7d3d6e1f0c2b9a8877665544332211ffeeddccbbaa00998877665544332Ai0",
+      "valid": false
     }
   ]
 }

@@ -1,0 +1,62 @@
+{
+  "spec": "datomicals 1.1.0 input-0 SIGHASH_ALL (rule 6)",
+  "spec_section": "4.3",
+  "notes": "Spec 1.1.0 \u00a74.3 rule 6, in force from activation (6,479,550; \u00a721 lists the change from 1.0). dogex calls the current rules profile 2 (DATOMICALS_PROFILE2_HEIGHT = Some(0)) and the 1.0 rules profile 1, reachable only from tests. The script_sig cases are the nft-basic reveal from ledger.json (the signature push is a fixed placeholder; ledger vectors are not signature-checked) with only its hash-type byte changed. signed_all is the rule-6 test on input 0. In `ledger`, profile2_height 0 means the current rules and null the 1.0 rules.",
+  "envelope_sighash": [
+    {
+      "name": "all",
+      "hash_type": 1,
+      "script_sig": "0461746f6d036e66741fa26461726773a1656e6f6e636501646d657461a1646e616d65656669727374483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada91410df28401611bdd49062b5160e3b4091b8e2e8bf88036e6674880461746f6d8851",
+      "signed_all": true,
+      "why": "SIGHASH_ALL: the only hash type accepted (\u00a74.3 rule 6)."
+    },
+    {
+      "name": "all_anyonecanpay",
+      "hash_type": 129,
+      "script_sig": "0461746f6d036e66741fa26461726773a1656e6f6e636501646d657461a1646e616d65656669727374483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030814621021111111111111111111111111111111111111111111111111111111111111111ada91410df28401611bdd49062b5160e3b4091b8e2e8bf88036e6674880461746f6d8851",
+      "signed_all": false,
+      "why": "ALL|ANYONECANPAY commits to the outputs but not to the other inputs; refused on input 0 (continuations may still use it, \u00a74.4)."
+    },
+    {
+      "name": "none",
+      "hash_type": 2,
+      "script_sig": "0461746f6d036e66741fa26461726773a1656e6f6e636501646d657461a1646e616d65656669727374483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030024621021111111111111111111111111111111111111111111111111111111111111111ada91410df28401611bdd49062b5160e3b4091b8e2e8bf88036e6674880461746f6d8851",
+      "signed_all": false,
+      "why": "SIGHASH_NONE: a relayer could rewrite output 0 and take the mint."
+    },
+    {
+      "name": "single",
+      "hash_type": 3,
+      "script_sig": "0461746f6d036e66741fa26461726773a1656e6f6e636501646d657461a1646e616d65656669727374483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030034621021111111111111111111111111111111111111111111111111111111111111111ada91410df28401611bdd49062b5160e3b4091b8e2e8bf88036e6674880461746f6d8851",
+      "signed_all": false,
+      "why": "SIGHASH_SINGLE: commits to output 0 only."
+    },
+    {
+      "name": "undefined_bit",
+      "hash_type": 65,
+      "script_sig": "0461746f6d036e66741fa26461726773a1656e6f6e636501646d657461a1646e616d65656669727374483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030414621021111111111111111111111111111111111111111111111111111111111111111ada91410df28401611bdd49062b5160e3b4091b8e2e8bf88036e6674880461746f6d8851",
+      "signed_all": false,
+      "why": "Consensus signs 0x41 as ALL, but rule 6 accepts the byte 0x01 only."
+    }
+  ],
+  "ledger": [
+    {
+      "name": "all_reveals_sign_all",
+      "profile2_height": 0,
+      "mutate_hash_type": null,
+      "expect": "every ledger.json snapshot unchanged (every reveal there signs 0x01)"
+    },
+    {
+      "name": "anyonecanpay_reveals_before_profile2",
+      "profile2_height": null,
+      "mutate_hash_type": 129,
+      "expect": "every ledger.json snapshot unchanged: under the 1.0 rules the hash type is not read"
+    },
+    {
+      "name": "anyonecanpay_reveals_after_profile2",
+      "profile2_height": 0,
+      "mutate_hash_type": 129,
+      "expect": "no atomical is ever created: input 0 of every reveal fails rule 6, so the transaction carries no operation"
+    }
+  ]
+}

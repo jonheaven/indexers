@@ -540,6 +540,9 @@ struct RpcVin {
   vout: Option<u32>,
   #[serde(rename = "scriptSig")]
   script_sig: Option<RpcScriptSig>,
+  /// A coinbase input's script (Dalkanes reads input 0 of every transaction, §4.1).
+  #[serde(default)]
+  coinbase: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -5168,7 +5171,7 @@ mod tests {
     let mut undo = UndoRecorder::default();
     let tx = |txid: &str, prev: &str, script: Vec<u8>| RpcTx {
       txid: txid.to_string(),
-      vin: vec![RpcVin { txid: Some(prev.to_string()), vout: Some(1), script_sig: Some(RpcScriptSig { hex: hex::encode(script) }) }],
+      vin: vec![RpcVin { txid: Some(prev.to_string()), vout: Some(1), script_sig: Some(RpcScriptSig { hex: hex::encode(script) }), coinbase: None }],
       vout: vec![],
     };
     let run = |t: &RpcTx, undo: &mut UndoRecorder| {
@@ -5222,6 +5225,7 @@ mod tests {
         script_sig: Some(RpcScriptSig {
           hex: hex::encode(script0),
         }),
+        coinbase: None,
       }],
       vout: vec![],
     };
@@ -5247,6 +5251,7 @@ mod tests {
         script_sig: Some(RpcScriptSig {
           hex: hex::encode(script1),
         }),
+        coinbase: None,
       }],
       vout: vec![],
     };

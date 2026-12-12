@@ -1,0 +1,215 @@
+{
+ "protocol": "dalkanes",
+ "spec_version": "0.5.1",
+ "source": "hand-built scriptSigs for spec 0.5.1 §4.1; dogex src/indexer/updater/alkanes.rs test spec_deploy_reveal_vectors",
+ "notes": "script_sigs: input-0 scriptSigs of one reveal chain, in chain order (each transaction spends an output of the one before). outcome: none, partial (the chain waits for a continuation) or complete. For complete: the content type and body the grammar yields, and whether that is a deploy at activation (a deploy candidate that decodes under §4.2). The module in these cases is the minimal one that exports memory and __dalk_execute.",
+ "cases": [
+  {
+   "name": "one_piece_wasm",
+   "script_sigs": [
+    "036f726451106170706c69636174696f6e2f7761736d003f0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b"
+   ],
+   "outcome": "complete",
+   "content_type_hex": "6170706c69636174696f6e2f7761736d",
+   "body_hex": "0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b",
+   "deploys": true,
+   "why": "ord, piece count OP_1, content type, countdown 0, the module. A deploy."
+  },
+  {
+   "name": "pushdata1_ord_opener",
+   "script_sigs": [
+    "4c036f726451106170706c69636174696f6e2f7761736d003f0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b"
+   ],
+   "outcome": "complete",
+   "content_type_hex": "6170706c69636174696f6e2f7761736d",
+   "body_hex": "0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b",
+   "deploys": true,
+   "why": "`ord` pushed with OP_PUSHDATA1 still opens the envelope."
+  },
+  {
+   "name": "piece_count_as_data",
+   "script_sigs": [
+    "036f72640101106170706c69636174696f6e2f7761736d003f0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b"
+   ],
+   "outcome": "complete",
+   "content_type_hex": "6170706c69636174696f6e2f7761736d",
+   "body_hex": "0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b",
+   "deploys": true,
+   "why": "The piece count as a one-byte data push (little-endian number)."
+  },
+  {
+   "name": "two_piece_chain",
+   "script_sigs": [
+    "036f72640102106170706c69636174696f6e2f7761736d01011f0061736d0100000001070160027f7f017f030201000503010001071b02066d",
+    "0020656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b"
+   ],
+   "outcome": "complete",
+   "content_type_hex": "6170706c69636174696f6e2f7761736d",
+   "body_hex": "0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b",
+   "deploys": true,
+   "why": "The second scriptSig continues the chain (its transaction spends an output of the first). The deploy id is the second transaction's."
+  },
+  {
+   "name": "two_piece_chain_first_only",
+   "script_sigs": [
+    "036f72640102106170706c69636174696f6e2f7761736d01011f0061736d0100000001070160027f7f017f030201000503010001071b02066d"
+   ],
+   "outcome": "partial",
+   "why": "One piece of two: the chain waits, keyed by this transaction's txid."
+  },
+  {
+   "name": "both_pieces_in_one_script",
+   "script_sigs": [
+    "036f72640102106170706c69636174696f6e2f7761736d01011f0061736d0100000001070160027f7f017f030201000503010001071b02066d0020656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b"
+   ],
+   "outcome": "complete",
+   "content_type_hex": "6170706c69636174696f6e2f7761736d",
+   "body_hex": "0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b",
+   "deploys": true,
+   "why": "Every countdown may sit in the first scriptSig."
+  },
+  {
+   "name": "first_script_wrong_countdown_is_partial",
+   "script_sigs": [
+    "036f72640101106170706c69636174696f6e2f7761736d01013f0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b"
+   ],
+   "outcome": "partial",
+   "why": "Countdown 1 where 0 is due: the first scriptSig stops reading there, and the reveal waits for a continuation. It is not \"none\"."
+  },
+  {
+   "name": "continuation_wrong_countdown",
+   "script_sigs": [
+    "036f72640102106170706c69636174696f6e2f7761736d01011f0061736d0100000001070160027f7f017f030201000503010001071b02066d",
+    "010520656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b"
+   ],
+   "outcome": "none",
+   "why": "A continuation whose first push is not the next countdown breaks the chain (the pending chain itself is left where it was)."
+  },
+  {
+   "name": "continuation_one_push",
+   "script_sigs": [
+    "036f72640102106170706c69636174696f6e2f7761736d01011f0061736d0100000001070160027f7f017f030201000503010001071b02066d",
+    "00"
+   ],
+   "outcome": "none",
+   "why": "A continuation must have at least two pushes."
+  },
+  {
+   "name": "zero_pieces",
+   "script_sigs": [
+    "036f726400106170706c69636174696f6e2f7761736d003f0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b"
+   ],
+   "outcome": "none",
+   "why": "A piece count of 0 is not a reveal."
+  },
+  {
+   "name": "fewer_than_three_pushes",
+   "script_sigs": [
+    "036f726451"
+   ],
+   "outcome": "none",
+   "why": "ord, count and content type are required."
+  },
+  {
+   "name": "not_ord",
+   "script_sigs": [
+    "036f726251106170706c69636174696f6e2f7761736d003f0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b"
+   ],
+   "outcome": "none",
+   "why": "The first push must be exactly `ord`."
+  },
+  {
+   "name": "non_push_opcode",
+   "script_sigs": [
+    "036f726451106170706c69636174696f6e2f7761736d003f0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000bac"
+   ],
+   "outcome": "none",
+   "why": "Any opcode other than a push (here OP_CHECKSIG) makes the scriptSig unreadable."
+  },
+  {
+   "name": "op_1negate",
+   "script_sigs": [
+    "036f72644f106170706c69636174696f6e2f7761736d"
+   ],
+   "outcome": "none",
+   "why": "OP_1NEGATE (0x4f) and OP_RESERVED (0x50) are not pushes."
+  },
+  {
+   "name": "pushdata2_length_quirk",
+   "script_sigs": [
+    "036f7264510a746578742f706c61696e004d0000202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c"
+   ],
+   "outcome": "complete",
+   "content_type_hex": "746578742f706c61696e",
+   "body_hex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c",
+   "deploys": false,
+   "why": "ord-dogecoin reads an OP_PUSHDATA2 length as (byte1 << 8) + 0x4d: `4d 00 00` pushes 77 bytes, not 0."
+  },
+  {
+   "name": "pushdata4_length_quirk",
+   "script_sigs": [
+    "036f7264510a746578742f706c61696e004e00000000303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d"
+   ],
+   "outcome": "complete",
+   "content_type_hex": "746578742f706c61696e",
+   "body_hex": "303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d",
+   "deploys": false,
+   "why": "OP_PUSHDATA4: (b3 << 24) + (b2 << 16) + (b1 << 8) + 0x4e, so `4e 00 00 00 00` pushes 78 bytes."
+  },
+  {
+   "name": "non_utf8_content_type_is_empty",
+   "script_sigs": [
+    "036f72645102fffe004400414c4b010061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b"
+   ],
+   "outcome": "complete",
+   "content_type_hex": "",
+   "body_hex": "00414c4b010061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b",
+   "deploys": true,
+   "why": "A content type that is not UTF-8 becomes empty; a body that starts \\0ALK 01 is still a deploy."
+  },
+  {
+   "name": "text_is_not_a_deploy",
+   "script_sigs": [
+    "036f7264510a746578742f706c61696e000568656c6c6f"
+   ],
+   "outcome": "complete",
+   "content_type_hex": "746578742f706c61696e",
+   "body_hex": "68656c6c6f",
+   "deploys": false,
+   "why": "A complete reveal that is not a deploy candidate (§4.2)."
+  },
+  {
+   "name": "gzip_wasm",
+   "script_sigs": [
+    "036f726451106170706c69636174696f6e2f7761736d004c531f8b08000000000000ff63482cce656460606064674c60aaaf67ac67666264606566646064976662cb4dcdcd2faa6462e08b8f4f49ccc98e4fad484d2e2d496560e0626364617064e00600850ccb483f000000"
+   ],
+   "outcome": "complete",
+   "content_type_hex": "6170706c69636174696f6e2f7761736d",
+   "body_hex": "1f8b08000000000000ff63482cce656460606064674c60aaaf67ac67666264606566646064976662cb4dcdcd2faa6462e08b8f4f49ccc98e4fad484d2e2d496560e0626364617064e00600850ccb483f000000",
+   "deploys": true,
+   "why": "A gzip body (detected by its magic) inflated by the strict reader of §4.2."
+  },
+  {
+   "name": "trailing_tags_ignored",
+   "script_sigs": [
+    "036f726451106170706c69636174696f6e2f7761736d003f0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b0105077b2261223a317d"
+   ],
+   "outcome": "complete",
+   "content_type_hex": "6170706c69636174696f6e2f7761736d",
+   "body_hex": "0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b",
+   "deploys": true,
+   "why": "Tags after the last chunk do not change the body."
+  },
+  {
+   "name": "raw_wasm_without_content_type",
+   "script_sigs": [
+    "036f72645100003f0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b"
+   ],
+   "outcome": "complete",
+   "content_type_hex": "",
+   "body_hex": "0061736d0100000001070160027f7f017f030201000503010001071b02066d656d6f727902000e5f5f64616c6b5f6578656375746500000a0601040041000b",
+   "deploys": true,
+   "why": "An empty content type with a body that begins with the wasm magic is still a deploy candidate (§4.1: content type, or a body that begins \\0ALK or \\0asm)."
+  }
+ ]
+}

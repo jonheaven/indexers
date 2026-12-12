@@ -81,7 +81,7 @@ pub fn parse_tx(b: &[u8]) -> Option<RawTx> {
   Some(RawTx { version, inputs, outputs_raw, n_outputs, lock_time })
 }
 
-/// Legacy signature hash for input 0 with `script_code`, for SIGHASH_ALL with or without ANYONECANPAY.
+/// Legacy signature hash for input 0 with `script_code` (the sender only uses SIGHASH_ALL, 0x01).
 pub(crate) fn sighash_all_input0(tx: &RawTx, script_code: &[u8], hash_type: u32) -> [u8; 32] {
   let anyone = hash_type & 0x80 != 0;
   let mut s = Vec::with_capacity(256);
@@ -106,55 +106,118 @@ pub(crate) fn sighash_all_input0(tx: &RawTx, script_code: &[u8], hash_type: u32)
   Sha256::digest(h1).into()
 }
 
-/// Exactly two pushes, `<sig> <pubkey>`.
+/// §6.5 rule 2 (spec 0.5.1): exactly two direct pushes (`0x01`–`0x4b`), `<sig> <pubkey>`, and nothing else.
 fn two_pushes(script: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
-  let mut out = Vec::new();
-  let mut i = 0;
-  while i < script.len() {
-    let op = script[i];
-    let (len, hdr) = match op {
-      0x01..=0x4b => (op as usize, 1),
-      0x4c => (*script.get(i + 1)? as usize, 2),
-      0x4d => (u16::from_le_bytes([*script.get(i + 1)?, *script.get(i + 2)?]) as usize, 3),
-      _ => return None,
-    };
-    let s = script.get(i + hdr..i + hdr + len)?;
-    out.push(s.to_vec());
-    i += hdr + len;
-  }
-  if out.len() != 2 {
+  let l1 = *script.first()? as usize;
+  if !(0x01..=0x4b).contains(&l1) {
     return None;
   }
-  let k = out.pop()?;
-  let s = out.pop()?;
-  Some((s, k))
+  let sig = script.get(1..1 + l1)?;
+  let l2 = *script.get(1 + l1)? as usize;
+  if !(0x01..=0x4b).contains(&l2) {
+    return None;
+  }
+  let key = script.get(2 + l1..2 + l1 + l2)?;
+  if 2 + l1 + l2 != script.len() {
+    return None;
+  }
+  Some((sig.to_vec(), key.to_vec()))
+}
+
+/// Dogecoin Core's `IsValidSignatureEncoding` (BIP 66) on a signature without its hash-type byte.
+fn strict_der(sig: &[u8]) -> Option<(&[u8], &[u8])> {
+  let len = sig.len();
+  if !(8..=72).contains(&len) || sig[0] != 0x30 || sig[1] as usize != len - 2 || sig[2] != 0x02 {
+    return None;
+  }
+  let len_r = sig[3] as usize;
+  if len_r == 0 || 5 + len_r >= len {
+    return None;
+  }
+  let len_s = sig[5 + len_r] as usize;
+  if len_s == 0 || len_r + len_s + 6 != len || sig[4 + len_r] != 0x02 {
+    return None;
+  }
+  let r = &sig[4..4 + len_r];
+  let s = &sig[6 + len_r..];
+  for v in [r, s] {
+    if v[0] & 0x80 != 0 || (v.len() > 1 && v[0] == 0 && v[1] & 0x80 == 0) {
+      return None;
+    }
+  }
+  Some((r, s))
+}
+
+/// A DER integer as 32 big-endian bytes, if it fits.
+fn be32(v: &[u8]) -> Option<[u8; 32]> {
+  let v = match v.iter().position(|&b| b != 0) {
+    Some(i) => &v[i..],
+    None => &[][..],
+  };
+  if v.len() > 32 {
+    return None;
+  }
+  let mut out = [0u8; 32];
+  out[32 - v.len()..].copy_from_slice(v);
+  Some(out)
+}
+
+const ORDER_N: [u8; 32] = hex_literal(*b"fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141");
+const HALF_N: [u8; 32] = hex_literal(*b"7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0");
+
+const fn hex_literal(h: [u8; 64]) -> [u8; 32] {
+  const fn nib(c: u8) -> u8 {
+    if c >= b'a' { c - b'a' + 10 } else { c - b'0' }
+  }
+  let mut out = [0u8; 32];
+  let mut i = 0;
+  while i < 32 {
+    out[i] = nib(h[2 * i]) << 4 | nib(h[2 * i + 1]);
+    i += 1;
+  }
+  out
 }
 
 pub fn hash160(b: &[u8]) -> [u8; 20] {
   Ripemd160::digest(Sha256::digest(b)).into()
 }
 
-/// The verified sender (§6.5): HASH160 of the key that signed input 0 as a P2PKH spend, SIGHASH_ALL.
+/// The verified sender (§6.5, spec 0.5.1): not a coinbase; input 0's `scriptSig` is exactly two direct
+/// pushes; hash type exactly `0x01`; strict DER with `R`, `S` in [1, n − 1] and low S (rejected, not
+/// normalised); a `02`/`03` 33-byte or `04` 65-byte key; then ECDSA over the legacy sighash with script
+/// code `76 a9 14 ‖ HASH160(pubkey) ‖ 88 ac`.
 pub fn sender(raw: &[u8]) -> Option<[u8; 20]> {
   let tx = parse_tx(raw)?;
-  let (sig, key) = two_pushes(&tx.inputs.first()?.script_sig)?;
-  if key.len() != 33 && key.len() != 65 {
+  let in0 = tx.inputs.first()?;
+  if in0.prev[..32] == [0u8; 32] && in0.prev[32..] == [0xff; 4] {
     return None;
   }
+  let (sig, key) = two_pushes(&in0.script_sig)?;
   let (&ht, der) = sig.split_last()?;
-  if ht & 0x1f != 0x01 || ht & !0x9f != 0 {
+  if ht != 0x01 {
     return None;
   }
+  match (key.len(), key[0]) {
+    (33, 0x02 | 0x03) | (65, 0x04) => {}
+    _ => return None,
+  }
+  let (r, s) = strict_der(der)?;
+  let (r, s) = (be32(r)?, be32(s)?);
+  if r == [0u8; 32] || s == [0u8; 32] || r >= ORDER_N || s >= ORDER_N || s > HALF_N {
+    return None;
+  }
+  let mut compact = [0u8; 64];
+  compact[..32].copy_from_slice(&r);
+  compact[32..].copy_from_slice(&s);
+  let sg = ecdsa::Signature::from_compact(&compact).ok()?;
   let pk = PublicKey::from_slice(&key).ok()?;
-  let mut s = ecdsa::Signature::from_der_lax(der).ok()?;
-  s.normalize_s();
   let h = hash160(&key);
   let mut code = vec![0x76, 0xa9, 0x14];
   code.extend_from_slice(&h);
   code.extend_from_slice(&[0x88, 0xac]);
-  let digest = sighash_all_input0(&tx, &code, ht as u32);
+  let digest = sighash_all_input0(&tx, &code, 0x01);
   let msg = Message::from_digest_slice(&digest).ok()?;
-  Secp256k1::verification_only().verify_ecdsa(&msg, &s, &pk).ok()?;
+  Secp256k1::verification_only().verify_ecdsa(&msg, &sg, &pk).ok()?;
   Some(h)
 }
 

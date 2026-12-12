@@ -1,6 +1,6 @@
 {
   "protocol": "dalkanes",
-  "spec_version": "0.4",
+  "spec_version": "0.5.1",
   "notes": "messages: each case is the output scripts of one transaction; kind is how spec §5.1 classifies it (none, call, parcel, ambiguous). routing: spec §16 with amounts as decimal strings; to_output is [vout, id, amount] in credit order; deposits are what the call would receive (refunded to the pointer, or burned, if the call does not succeed). Zero amounts are omitted. scripts: canonical single-push version 0x02 encodings.",
   "messages": [
     {
@@ -49,11 +49,12 @@
     },
     {
       "name": "unknown_version",
-      "source": "dogex src/alkanes/wire.rs test message_classification",
+      "source": "spec 0.5.1 §5.1; dogex src/alkanes/wire.rs test message_classification",
       "outputs": [
         "6a03d10300"
       ],
-      "kind": "ambiguous"
+      "kind": "none",
+      "note": "D1 followed by 03 is not a 0xD1 output (since 0.5.1 the first push must be exactly D1 or begin D1 01 / D1 02), so nothing burns."
     },
     {
       "name": "magic_only",
@@ -186,6 +187,75 @@
         "76a914000000000000000000000000000000000000000088ac"
       ],
       "kind": "none"
+    },
+    {
+      "name": "empty_pushdata1_is_not_a_d1_output",
+      "source": "spec 0.4.4 §5.1 declared-length rule; dogex src/alkanes/wire.rs test is_d1_carrier_reads_the_declared_length",
+      "outputs": [
+        "6a4c00d1",
+        "76a914000000000000000000000000000000000000000088ac"
+      ],
+      "kind": "none",
+      "note": "OP_PUSHDATA1 declares 0 bytes, so the first push is empty; the D1 after it is not part of any push."
+    },
+    {
+      "name": "empty_pushdata2_is_not_a_d1_output",
+      "source": "spec 0.4.4 §5.1 declared-length rule; dogex src/alkanes/wire.rs test is_d1_carrier_reads_the_declared_length",
+      "outputs": [
+        "6a4d0000d1",
+        "76a914000000000000000000000000000000000000000088ac"
+      ],
+      "kind": "none"
+    },
+    {
+      "name": "empty_pushdata1_beside_a_call",
+      "source": "spec 0.4.4 §5.1 declared-length rule; dogex src/alkanes/wire.rs test is_d1_carrier_reads_the_declared_length",
+      "outputs": [
+        "6a4c00d1",
+        "6a08d1010a02e8070163"
+      ],
+      "kind": "call",
+      "vout": 1,
+      "note": "The first output is not a 0xD1 output, so the call in the second is the only message."
+    },
+    {
+      "name": "pushdata1_d1_alone_running_past_the_end_is_not_a_carrier",
+      "source": "spec 0.5.1 §5.1; dogex src/alkanes/wire.rs test is_d1_carrier_reads_the_declared_length",
+      "outputs": [
+        "6a4c05d1"
+      ],
+      "kind": "none",
+      "note": "A five-byte first push of which only D1 is present is neither exactly D1 nor D1 01 / D1 02 (changed in 0.5.1; under 0.5.0 it was ambiguous)."
+    },
+    {
+      "name": "pushdata1_call_running_past_the_end_counts",
+      "source": "spec 0.5.1 §5.1; dogex src/alkanes/wire.rs test is_d1_carrier_reads_the_declared_length",
+      "outputs": [
+        "6a4c05d101"
+      ],
+      "kind": "ambiguous",
+      "note": "A first push that runs past the end still counts when the bytes it has begin D1 01 or D1 02 (§5.1)."
+    },
+    {
+      "name": "memo_starting_d1_is_not_a_carrier",
+      "source": "spec 0.5.1 §5.1",
+      "outputs": [
+        "6a06d168656c6c6f",
+        "76a914000000000000000000000000000000000000000088ac"
+      ],
+      "kind": "none",
+      "note": "An OP_RETURN memo whose first byte happens to be D1 (here D1 \"hello\") is not a 0xD1 output."
+    },
+    {
+      "name": "memo_starting_d1_beside_a_call",
+      "source": "spec 0.5.1 §5.1; dogex src/alkanes/wire.rs test message_classification",
+      "outputs": [
+        "6a03d1ffff",
+        "6a08d1010a02e8070163"
+      ],
+      "kind": "call",
+      "vout": 1,
+      "note": "D1 FF is not a 0xD1 output, so the call is the only message (under 0.5.0 the pair was ambiguous and burned)."
     }
   ],
   "routing": [

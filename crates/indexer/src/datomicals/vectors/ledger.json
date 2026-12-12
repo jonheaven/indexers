@@ -15814,8 +15814,5019 @@
      "note": "the event goes on the mutable NFT but not the immutable one, and on the FT that is first in 36-byte id order (here not the first in compact-id text order)"
     }
    ]
+  },
+  {
+   "activation": 1000,
+   "name": "md-null",
+   "note": "a dft deploy with md null is fixed mode, as upstream; md false (a boolean) and md 2 are invalid",
+   "steps": [
+    {
+     "block": {
+      "hash": "5c6c95622a892184253821f5e9145dafa0d11a489195b418d79111bb7bb655ce",
+      "height": 1000,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "9b3a5a82303d642ce7310c697df999ea5e88745751141c5a0bc45572dfce562b:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a9142cc41dfd202298cf626672c6ed8f4b6e3148ffd287",
+          "value": 10000000
+         }
+        ],
+        "txid": "0000818d7a395a031942eeb9ce0e87534239f7fc87beeca19271ed37f8abb168"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "047b519b4cb2162cf1d068b90d07ae297a67ee2723ceea3db2363dcb67831d76:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a9143b1f1f338d76cb92050d83d7582c23400717565087",
+          "value": 10000000
+         }
+        ],
+        "txid": "0000f8406699727bc15b0a9dbe010b2a93a80023d5f5c1155e020adf8bc70d75"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "7f87aa545f7422117b9487e595d0e1198b2e6676e2ca348b419296a39ea65536:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a9140bd8d5b1f1b72df3b2c17a7e6c8f35ae43fdf1ab87",
+          "value": 10000000
+         }
+        ],
+        "txid": "00008fe472b942dc58403e2d7e34edd65f4432ff864c11adb34ed042cb807402"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "330d8e030f92fac78a03ee2a5c0ad826a842ba7c38cdd7901683b83505dcb065:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914394690acec6f214876de24fcac271a60f0cf21ad87",
+          "value": 10000000
+         }
+        ],
+        "txid": "0000e0d11e4b8484705134d4d98907cf95cceaa1e9964581585d2ff508bfa789"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {},
+      "dat": [],
+      "fingerprint": "dcd1133040a3af574c5d5b28a0e4b68e19c58cc97238555157f11e87fa77910b",
+      "height": 1000,
+      "names": {},
+      "payments": {},
+      "utxos": {}
+     },
+     "note": "commits"
+    },
+    {
+     "block": {
+      "hash": "ff90b646754852850f3362ff965c4ba3e78dd5f31a917cd0dab0f5577fcc65ec",
+      "height": 1001,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "0000818d7a395a031942eeb9ce0e87534239f7fc87beeca19271ed37f8abb168:0",
+          "script_sig": "0461746f6d036466744c58a16461726773a66e726571756573745f7469636b6572666d646e756c6c626d64f668626974776f726b6364303030306b6d696e745f616d6f756e741a000f42406b6d696e745f68656967687400696d61785f6d696e747303483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914d7baf63be53115e8b253844fbb7e44e96e120f858803646674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "db89c13c3ca26a8f4c3d6f35ce9cbe9f0e3e57b418cc83937f28fc21ca899e8c"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "0000f8406699727bc15b0a9dbe010b2a93a80023d5f5c1155e020adf8bc70d75:0",
+          "script_sig": "0461746f6d036466744c58a16461726773a66e726571756573745f7469636b6572666d647a65726f626d640068626974776f726b6364303030306b6d696e745f616d6f756e741a000f42406b6d696e745f68656967687400696d61785f6d696e747303483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914c9271452adcb35b83d68b5f132f244d4e91e5ed38803646674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "6e396c81021ab622522b6a00312d2e2dad40846febc543653a9fa43b03461434"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "00008fe472b942dc58403e2d7e34edd65f4432ff864c11adb34ed042cb807402:0",
+          "script_sig": "0461746f6d036466744c59a16461726773a66e726571756573745f7469636b6572676d6466616c7365626d64f468626974776f726b6364303030306b6d696e745f616d6f756e741a000f42406b6d696e745f68656967687400696d61785f6d696e747303483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada91408fd1b02a1ab55300f7a415651ea487788bf88dd8803646674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "f6edded29ea86554c274f5f634265dfb5aa32184aa324f49b7a95d3e1ed6a54c"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "0000e0d11e4b8484705134d4d98907cf95cceaa1e9964581585d2ff508bfa789:0",
+          "script_sig": "0461746f6d036466744c57a16461726773a66e726571756573745f7469636b6572656d6474776f626d640268626974776f726b6364303030306b6d696e745f616d6f756e741a000f42406b6d696e745f68656967687400696d61785f6d696e747303483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada9143cf3d4178b8bc699e2d438d3d0288f3ebf4a605f8803646674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "8e2cc5ea2c443deb1de317ab40a0164d37a42fc79eee4dd6e7ff78bf3e53b6d7"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "0000818d7a395a031942eeb9ce0e87534239f7fc87beeca19271ed37f8abb168i0": {
+        "mints": 0,
+        "name": "mdnull",
+        "number": 0,
+        "subtype": "decentralized",
+        "type": "FT"
+       },
+       "0000f8406699727bc15b0a9dbe010b2a93a80023d5f5c1155e020adf8bc70d75i0": {
+        "mints": 0,
+        "name": "mdzero",
+        "number": 1,
+        "subtype": "decentralized",
+        "type": "FT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "d41b58ac1460ae80c62ebfa3f801af8589da5e6aa432d30bfcd2a1a267387a23",
+      "height": 1001,
+      "names": {
+       "ticker:mdnull": {
+        "id": "0000818d7a395a031942eeb9ce0e87534239f7fc87beeca19271ed37f8abb168i0",
+        "status": "pending"
+       },
+       "ticker:mdzero": {
+        "id": "0000f8406699727bc15b0a9dbe010b2a93a80023d5f5c1155e020adf8bc70d75i0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {}
+     },
+     "note": "md null and md 0 deploy in fixed mode; md false and md 2 are invalid (no atomical, no ticker)"
+    },
+    {
+     "block": {
+      "hash": "58e0b05cd6568fd48f415d2e6f60734c41d992d38e07560eab56adc26218af67",
+      "height": 1002,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "84b1aa60e3ba90f32d74cb2e4e11f43ab2fd5f95dd4cdf70e647b8bb76bfcd01",
+      "height": 1003,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "d4851fd8bcc7c5f56163fa2ca1966f5194a6fbcd3b3570d2894875943fbfc8fd",
+      "height": 1004,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "8537114c6927b97fe6d4445888f7f1fe2a2a39a14036e9032de28350ff6bf1c1",
+      "height": 1005,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "d1b60a5657c390b2eefcd543e2f316ff88faf38678f46b3e2625b75f11c12d55",
+      "height": 1006,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "e4b3b9e43b0f57e85acd9e804854e63232247d943af11e0942933be5baefd5a7",
+      "height": 1007,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "f33bf9865d8bf78e522bd2e845fd9764c0b7a301d4e236a37c8a3c2b48b2c3f8",
+      "height": 1008,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "c41578c073067d4f9c794d47dca61d888f9e301fb2680463248262b63c9f2814",
+      "height": 1009,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "f66b1bb025952edbb43deb0004b7a138eff4b0b5550a1d8a9392ec5a255db680",
+      "height": 1010,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "24155963324a2a2f5e00f280f799333d195789008a88b83fb69d5970b4842b0a",
+      "height": 1011,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "2159bf676b8a07024c8e6a67ce7fc1570f70f25ce0a3107cb903e8465515369b",
+      "height": 1012,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "46f05b7889918095e3fd2d579dde335fb461ab082a51406e97a34d36f238982b",
+      "height": 1013,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "81702b1fc60e9e9096473b56a5f1e0e733e34ebe6ed5092ff7bdf2b3e46013ee",
+      "height": 1014,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "00f7c4a327662e7a8c57cc28910e2adb49f2000132e3d2a07da498b90e8f19ef",
+      "height": 1015,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "9d9749efa5dc08253ba69c91340ac4d779dc53b2d4406855b18de3cc1ce19ec6",
+      "height": 1016,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "72d8c83dcd9219fd99d725199015a87108ce05d96f01ebe25522f12ac4b8e566",
+      "height": 1017,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "d1390ecf16c3853ac51a7132a76f8d7ac8dcb59fd666c52632496de3e583d299",
+      "height": 1018,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "6dcd625f761d4990da791a01ffc4d3bbb88a4882d6b3e9d801f5ece68a3a3440",
+      "height": 1019,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "57b4d29d2d6be7c21736556446bdecb3e370d6e2f749b6c3442835c17a85bea2",
+      "height": 1020,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "b36cd056e995291f3b579a83b65f5877d7c52c15ed3d2f53b2ca1204b88d8f34",
+      "height": 1021,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "41d0973619e44c46bc9a5d2e48b32b192d2ce0df3c10ce8b9d03841233110776",
+      "height": 1022,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "19e85de796e8128b681e45c2c15759eb5194fe6464530415657932c04aef99fc",
+      "height": 1023,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "7233908ffee06ae86430b159621b64fae31d3e0e0b9caa4cd8fc4d50bb05270e",
+      "height": 1024,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "56cd37220d0ded41e005640d42bd047471a95dd1e1178a5f07e2cab15fa5fa72",
+      "height": 1025,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "b8e22dd5d786a039074834c02aa538b8705b42f8c03348389e29f96cc89677e0",
+      "height": 1026,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "d1d136ec4f81c5bc7db4d736ea9b01923bd8217dcea70f0d79151f54c5cd235c",
+      "height": 1027,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "75c50272ca679973d4f7a684476e00ade3794feba317a383a40f58fd85d9ae4a",
+      "height": 1028,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "cd63e0a74716e322f13ddb2a2fda031f7f5e2bfb3c73f69915527a3026387a55",
+      "height": 1029,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "3fdac71db2e9935c1e79256b8964fe6000176bf31fa53f11acd23b233f1e7386",
+      "height": 1030,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "92e518893d8bbc3204e26561b5c0eb159d8d2236b71d281ee632ad5b60916200",
+      "height": 1031,
+      "txs": []
+     },
+     "expect": {
+      "atomicals": {
+       "0000818d7a395a031942eeb9ce0e87534239f7fc87beeca19271ed37f8abb168i0": {
+        "mints": 0,
+        "name": "mdnull",
+        "number": 0,
+        "subtype": "decentralized",
+        "type": "FT"
+       },
+       "0000f8406699727bc15b0a9dbe010b2a93a80023d5f5c1155e020adf8bc70d75i0": {
+        "mints": 0,
+        "name": "mdzero",
+        "number": 1,
+        "subtype": "decentralized",
+        "type": "FT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "873e5ab81ca0de67ea69fe72c4845a3f8757aa67cd487f08a1d430aee4860de5",
+      "height": 1031,
+      "names": {
+       "ticker:mdnull": {
+        "id": "0000818d7a395a031942eeb9ce0e87534239f7fc87beeca19271ed37f8abb168i0",
+        "status": "verified"
+       },
+       "ticker:mdzero": {
+        "id": "0000f8406699727bc15b0a9dbe010b2a93a80023d5f5c1155e020adf8bc70d75i0",
+        "status": "verified"
+       }
+      },
+      "payments": {},
+      "utxos": {}
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "03bb3e420aa5cceffe831ff8e4c4fc3c185d4712cd14c638327cb152acf6fdc9",
+      "height": 1032,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "cc33dc890752f082426b50220e21f50fd5e7047535b0f934d4ab701d5baef588:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914ebcb1db355d861efb2439f9ad2ee6b98fd82ea2f87",
+          "value": 10000000
+         }
+        ],
+        "txid": "aa30df997bcc458e3e55128eb8a1925e42eb4309ac5cb87ebafee564644f92f8"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "0000818d7a395a031942eeb9ce0e87534239f7fc87beeca19271ed37f8abb168i0": {
+        "mints": 0,
+        "name": "mdnull",
+        "number": 0,
+        "subtype": "decentralized",
+        "type": "FT"
+       },
+       "0000f8406699727bc15b0a9dbe010b2a93a80023d5f5c1155e020adf8bc70d75i0": {
+        "mints": 0,
+        "name": "mdzero",
+        "number": 1,
+        "subtype": "decentralized",
+        "type": "FT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "6f25d57883e71ca409ecdf88d83391e53c40aacca0e789b22e0e0a26f8568d5a",
+      "height": 1032,
+      "names": {
+       "ticker:mdnull": {
+        "id": "0000818d7a395a031942eeb9ce0e87534239f7fc87beeca19271ed37f8abb168i0",
+        "status": "verified"
+       },
+       "ticker:mdzero": {
+        "id": "0000f8406699727bc15b0a9dbe010b2a93a80023d5f5c1155e020adf8bc70d75i0",
+        "status": "verified"
+       }
+      },
+      "payments": {},
+      "utxos": {}
+     },
+     "note": "ticker verified"
+    },
+    {
+     "block": {
+      "hash": "9a9b3351806934545c9509bc00ad35485eaa79871709a82b3dc1e2061a340ef9",
+      "height": 1033,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "aa30df997bcc458e3e55128eb8a1925e42eb4309ac5cb87ebafee564644f92f8:0",
+          "script_sig": "0461746f6d03646d741aa16461726773a16b6d696e745f7469636b6572666d646e756c6c483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada91406963d0d7da93dd6652b6a240e060ee0276d9a878803646d74880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "83e8c3cca8604d5cbd7740495bd2c379cc787fd607d4eccb4832a752238154f4"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "0000818d7a395a031942eeb9ce0e87534239f7fc87beeca19271ed37f8abb168i0": {
+        "mints": 1,
+        "name": "mdnull",
+        "number": 0,
+        "subtype": "decentralized",
+        "type": "FT"
+       },
+       "0000f8406699727bc15b0a9dbe010b2a93a80023d5f5c1155e020adf8bc70d75i0": {
+        "mints": 0,
+        "name": "mdzero",
+        "number": 1,
+        "subtype": "decentralized",
+        "type": "FT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "515ebe6cfebd4649dc8833b4937485107d252e726150c244662a1141f5f6b650",
+      "height": 1033,
+      "names": {
+       "ticker:mdnull": {
+        "id": "0000818d7a395a031942eeb9ce0e87534239f7fc87beeca19271ed37f8abb168i0",
+        "status": "verified"
+       },
+       "ticker:mdzero": {
+        "id": "0000f8406699727bc15b0a9dbe010b2a93a80023d5f5c1155e020adf8bc70d75i0",
+        "status": "verified"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "83e8c3cca8604d5cbd7740495bd2c379cc787fd607d4eccb4832a752238154f4:0": {
+        "0000818d7a395a031942eeb9ce0e87534239f7fc87beeca19271ed37f8abb168i0": 1000000
+       }
+      }
+     },
+     "note": "a dmt mints the md-null ticker like any fixed-mode ticker"
+    }
+   ]
+  },
+  {
+   "activation": 1000,
+   "name": "name-boundary",
+   "note": "a verified ticker is displaced at age exactly NAME_WINDOW by a claim whose commit shares its block with a lower tx index; later transactions in that block see the new candidate",
+   "steps": [
+    {
+     "block": {
+      "hash": "7e75af24018ffc3912d01f7447703438b481d2b6feeb4e2c48e2e313d08a4caa",
+      "height": 1000,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "c236892a40f5d4a1b4d3919d285f2a6e730230cbe7f6e43bfb1310dbd50efcdc:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914ee815e5b1b12aa4e7ca029814425c16329e2e0c387",
+          "value": 10000000
+         }
+        ],
+        "txid": "00005d50e1506b91ca497467eb01ee4ad601b29e6f61c9de12c7e2107dc0167a"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "85a36bd0e71017be3be5530b8cb1b04a976d9b07d4e5b7538c013d9fc1ff1fe3:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a91407cdcb0058dda89f4ff77da11c182673b9df6e0d87",
+          "value": 10000000
+         }
+        ],
+        "txid": "00002c2e521bf2087a265a9a891dcfd6c08e3fe543622fd44a0ddb64b7f2fbd2"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {},
+      "dat": [],
+      "fingerprint": "7c5daff1d39b49e976235ee1c6431e9b4741b893ea7eb2cd7e2c6e2ea8d6d412",
+      "height": 1000,
+      "names": {},
+      "payments": {},
+      "utxos": {}
+     },
+     "note": "block c: both commits for 'edge'; B has tx index 0, A tx index 1"
+    },
+    {
+     "block": {
+      "hash": "293bb248123834b8296ed8c43002985b7ba2e7a72f20fa448879ca25474ee5a5",
+      "height": 1001,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "00002c2e521bf2087a265a9a891dcfd6c08e3fe543622fd44a0ddb64b7f2fbd2:0",
+          "script_sig": "0461746f6d036466744c59a16461726773a66e726571756573745f7469636b6572646564676568626974776f726b6364303030306b6d696e745f616d6f756e741a000f42406b6d696e745f68656967687400696d61785f6d696e74730a656e6f6e636502483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada91405b5787252e6e85861418c1b0713ee6380b567978803646674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "619ff672d73396d56dd413a2eb1aaae92a137459dc48110f2483a8d6166f2858"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "00002c2e521bf2087a265a9a891dcfd6c08e3fe543622fd44a0ddb64b7f2fbd2i0": {
+        "mints": 0,
+        "name": "edge",
+        "number": 0,
+        "subtype": "decentralized",
+        "type": "FT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "498a13b29e3f4c51e39b513035dde8c998708abb6b7dd8d9938ccf6252538aa2",
+      "height": 1001,
+      "names": {
+       "ticker:edge": {
+        "id": "00002c2e521bf2087a265a9a891dcfd6c08e3fe543622fd44a0ddb64b7f2fbd2i0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {}
+     },
+     "note": "A reveals first: A is the candidate (pending)"
+    },
+    {
+     "block": {
+      "hash": "eb88917aee71c98e4cd30e2af8570d042d148f64f99546dab538df9f5207feb8",
+      "height": 1002,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "70f302352cc3b358c51a1f794157a86724a79bd28cd6fcb17f89c0cd4d9f983f",
+      "height": 1003,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "a481599fde8e9c98b760ca2f9d53198743bfe01eefd9b7ecb58701609a3b6674",
+      "height": 1004,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "b81064f5c4fdf988d16d88594c09519c2d977d9a85c1ede1448b19204f7429ea",
+      "height": 1005,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "f0cbedd85eb22137efbdecab36be5225443487cf8905155108b846f616a7957b",
+      "height": 1006,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "74597ce46e753531fabb9cfce32c4f266e32f3074441f831b11f764fe37c923f",
+      "height": 1007,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "754595ab38f3bb46b2460adf340e7aaecfa43c17e366bb20c690359cd387a5d1",
+      "height": 1008,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "50175cf09dcad1d74f2941acd34f05dcaf9d30ad6321a74de80214c98ce6b8a4",
+      "height": 1009,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "aff03d95780f36545720bf4b4537a79fbd4031ab38ecc9cc96aa8900691ff063",
+      "height": 1010,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "e2ded48a85f7df948a193f64926f3e6b850b4cc0704c1c189fcfc05272f170b7",
+      "height": 1011,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "029fd20a87871c675da36b560f24a2b111329cfd166fc485070fd0e11c44d1c6",
+      "height": 1012,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "205ad6e4ed7946817610cb905bd808f3b6c84378f0e729d6af75c8da2d6f2b5c",
+      "height": 1013,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "610a3133f3c6d51806f10914da62a3f4098efbd86a3cc38a47df34149578743a",
+      "height": 1014,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "56bd2ada508a76e5cc09fc7b9ae0027bdef6b299b502036dacb8b7fb0f19b55f",
+      "height": 1015,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "4f7a174e526df0121f1917ccc2db1a604b19266c508f818c3c1f9cb721cc1827",
+      "height": 1016,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "d73dc3b658f02cd73727760f2e95bb2e4e4bc12442758d70187dc0cb4bdbd68e",
+      "height": 1017,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "caac67f34b1ac003910be63d863b7f84e94b1ab5b2ef20c32a4c97f14cd73d0f",
+      "height": 1018,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "db459c053037494f43489480d6d1675021278b9931eda6b0bbaa87b250688dbf",
+      "height": 1019,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "f554b94c3061a346234b5691fee8de8d3609c2fb6d7dc2551c5fed89cd5f475f",
+      "height": 1020,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "feecd804e369417d1649b423a55b298041d36c41166417dd0f93db0c5cb1a1d9",
+      "height": 1021,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "faf5a8154422b0d21e80a67dee8e5ede1c87a0fec2b5924dfb48b5c161d43948",
+      "height": 1022,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "f16414d64b45778f4e1c185fe43fef1891343a54f70b61860cddf94126efb847",
+      "height": 1023,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "423e1bbe2c68664e5dccd0d459f27ceda589cf46ac8a5e6d090cd0939f1268b7",
+      "height": 1024,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "f46a7f0a0b35a05661d838626635fbf07e420acd0980ac358bb63b41e1cb3238",
+      "height": 1025,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "f35ce6b687816eed7219492d9837042e5ebda4708f9802b3b59a0fea211f4e26",
+      "height": 1026,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "ad7db2ed516c5a9bf5667bce87864a9dbea1103bc05e6f5871fa11d0e5d6d142",
+      "height": 1027,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "83fb5a60ae7ba5388ef1d0c4dfd294bc7b6843baab4a91f3053164cb33b830dc",
+      "height": 1028,
+      "txs": []
+     },
+     "expect": {
+      "atomicals": {
+       "00002c2e521bf2087a265a9a891dcfd6c08e3fe543622fd44a0ddb64b7f2fbd2i0": {
+        "mints": 0,
+        "name": "edge",
+        "number": 0,
+        "subtype": "decentralized",
+        "type": "FT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "9ddaedf47a9b7c173701424b392310e9542f1c2412908af6f95abe0dc149efd5",
+      "height": 1028,
+      "names": {
+       "ticker:edge": {
+        "id": "00002c2e521bf2087a265a9a891dcfd6c08e3fe543622fd44a0ddb64b7f2fbd2i0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {}
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "693edcfdf2f457dbc8bd2a64289d1d9bfcdbc21b3cadc23b00405fa57f963255",
+      "height": 1029,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "6a5f6db745e3be704282ea8a05c7192bd605cabc16202f95e8444916d2e302dd:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914de786812e044bb273ebfa036959783d8250c074b87",
+          "value": 10000000
+         }
+        ],
+        "txid": "6ef4bcc0a42a56f0965e0b2c342ad09a0a3d0f171dd72e07bddc91e58714f723"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "31f30fa529e19073ffc6da0d06164f4284aa741e8eaaf401d083e39b3a2cda26:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a9143bc1a2f8961a2c7598192e15d1c0dc326dbdca0d87",
+          "value": 10000000
+         }
+        ],
+        "txid": "9671dccc068f75fc261a6534b6b3bfb7ed2bc92bc37ce4384e18b56e011fa32c"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "00002c2e521bf2087a265a9a891dcfd6c08e3fe543622fd44a0ddb64b7f2fbd2i0": {
+        "mints": 0,
+        "name": "edge",
+        "number": 0,
+        "subtype": "decentralized",
+        "type": "FT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "a819baab0868991977f42310582e46ab47370d089a94f7728a97acc42cbc70c5",
+      "height": 1029,
+      "names": {
+       "ticker:edge": {
+        "id": "00002c2e521bf2087a265a9a891dcfd6c08e3fe543622fd44a0ddb64b7f2fbd2i0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {}
+     },
+     "note": "block c+29: two dmt commits"
+    },
+    {
+     "block": {
+      "hash": "8d8abfd5ab24ee9744dd8655a704256608a3b1cbfec788bd538e6e717cca2614",
+      "height": 1030,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "6ef4bcc0a42a56f0965e0b2c342ad09a0a3d0f171dd72e07bddc91e58714f723:0",
+          "script_sig": "0461746f6d03646d741fa16461726773a26b6d696e745f7469636b65726465646765656e6f6e636501483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914f8b0829a5523e1037d000f8f78d9d26df44e8dd28803646d74880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914040404040404040404040404040404040404040488ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "8dba41f355bcb51dc9dd41894b7801369686c99cccd9a205fd5bc023f8a93a27"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "00005d50e1506b91ca497467eb01ee4ad601b29e6f61c9de12c7e2107dc0167a:0",
+          "script_sig": "0461746f6d036466744c59a16461726773a66e726571756573745f7469636b6572646564676568626974776f726b6364303030306b6d696e745f616d6f756e741a000f42406b6d696e745f68656967687400696d61785f6d696e74730a656e6f6e636501483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada91409fef14811e845e67be0acc2d907dbddd718deff8803646674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "00bb5fd6d2f83981f6f561c9bb4f393dbd327c12013af67537bc265dde5613e7"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "9671dccc068f75fc261a6534b6b3bfb7ed2bc92bc37ce4384e18b56e011fa32c:0",
+          "script_sig": "0461746f6d03646d741fa16461726773a26b6d696e745f7469636b65726465646765656e6f6e636502483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914388da1202edb7f6b907d63a152b2309cf83aaea18803646d74880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914050505050505050505050505050505050505050588ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "99812b5c266a7c1e810bf52685b14ec965de3bca69a9facddd1032ee425d3360"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "00002c2e521bf2087a265a9a891dcfd6c08e3fe543622fd44a0ddb64b7f2fbd2i0": {
+        "mints": 1,
+        "name": "edge",
+        "number": 0,
+        "subtype": "decentralized",
+        "type": "FT"
+       },
+       "00005d50e1506b91ca497467eb01ee4ad601b29e6f61c9de12c7e2107dc0167ai0": {
+        "mints": 1,
+        "name": "edge",
+        "number": 1,
+        "subtype": "decentralized",
+        "type": "FT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "ddc7e66af56e19ed5242f6d4fec7005316a91fd9c9d7909567446547b519fadd",
+      "height": 1030,
+      "names": {
+       "ticker:edge": {
+        "id": "00005d50e1506b91ca497467eb01ee4ad601b29e6f61c9de12c7e2107dc0167ai0",
+        "status": "verified"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "8dba41f355bcb51dc9dd41894b7801369686c99cccd9a205fd5bc023f8a93a27:0": {
+        "00002c2e521bf2087a265a9a891dcfd6c08e3fe543622fd44a0ddb64b7f2fbd2i0": 1000000
+       },
+       "99812b5c266a7c1e810bf52685b14ec965de3bca69a9facddd1032ee425d3360:0": {
+        "00005d50e1506b91ca497467eb01ee4ad601b29e6f61c9de12c7e2107dc0167ai0": 1000000
+       }
+      }
+     },
+     "note": "block c+30: A is verified and the first dmt mints A's token; B reveals at age 30 with the earlier commit key and displaces A; B is verified at once, so the second dmt mints B's token"
+    },
+    {
+     "block": {
+      "hash": "7a88c499427162aa3aab3ea26429ef9cb0047ffc38599b5ddcd89ae99069b3c5",
+      "height": 1031,
+      "txs": []
+     },
+     "expect": {
+      "atomicals": {
+       "00002c2e521bf2087a265a9a891dcfd6c08e3fe543622fd44a0ddb64b7f2fbd2i0": {
+        "mints": 1,
+        "name": "edge",
+        "number": 0,
+        "subtype": "decentralized",
+        "type": "FT"
+       },
+       "00005d50e1506b91ca497467eb01ee4ad601b29e6f61c9de12c7e2107dc0167ai0": {
+        "mints": 1,
+        "name": "edge",
+        "number": 1,
+        "subtype": "decentralized",
+        "type": "FT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "a03ad86300f2fd102fae1b9fd35c5b025f880cab0510ad6adbf67e9d5f2623ec",
+      "height": 1031,
+      "names": {
+       "ticker:edge": {
+        "id": "00005d50e1506b91ca497467eb01ee4ad601b29e6f61c9de12c7e2107dc0167ai0",
+        "status": "verified"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "8dba41f355bcb51dc9dd41894b7801369686c99cccd9a205fd5bc023f8a93a27:0": {
+        "00002c2e521bf2087a265a9a891dcfd6c08e3fe543622fd44a0ddb64b7f2fbd2i0": 1000000
+       },
+       "99812b5c266a7c1e810bf52685b14ec965de3bca69a9facddd1032ee425d3360:0": {
+        "00005d50e1506b91ca497467eb01ee4ad601b29e6f61c9de12c7e2107dc0167ai0": 1000000
+       }
+      }
+     },
+     "note": "block c+31: B holds the ticker for good"
+    }
+   ]
+  },
+  {
+   "activation": 1000,
+   "name": "parent-verified",
+   "note": "a subrealm payment counts only while the parent is the verified candidate for its name, as upstream; a payment recorded before the parent is displaced stands",
+   "steps": [
+    {
+     "block": {
+      "hash": "b87591b29bf3c9854609901fc057a11c1e7cbf8488f4212fad35f98881c5cf7e",
+      "height": 1000,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "3e64f3570b9f29564ca40e714990c63ff5fbbe3d0ab55a47704da238905c0faa:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914364bab94dcba64484f3a3268b0a31e158fa7743f87",
+          "value": 10000000
+         }
+        ],
+        "txid": "0000a6469818d4cb763ac888090ef438e9f111e3279391f998c325abda601336"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "4216dc9abbc799578609148ca1b4d3a6bfc0cfeec55b1b13aea3a7193e26efbe:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914eea81697a61fa854d98a199dce8b30ed2e31622887",
+          "value": 10000000
+         }
+        ],
+        "txid": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddaf"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "db452c69bab992f7036b849a8527806730a532f32459c856d4c5617ddfd0c398:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a91410a1fb98335b989c9a2be9aed4d830d8b63bcc2987",
+          "value": 10000000
+         }
+        ],
+        "txid": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138f"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {},
+      "dat": [],
+      "fingerprint": "94cf0db19c078b4d83d1a5d5152e048660908b17dcd1e46e091cfecb92def380",
+      "height": 1000,
+      "names": {},
+      "payments": {},
+      "utxos": {}
+     },
+     "note": "block c: realm commits; for 'host', B has tx index 0 and A tx index 1"
+    },
+    {
+     "block": {
+      "hash": "aac08e0a83da2d3f20c322b89f8e6f0397a22a3619b8fd033ca99a996b7b3e8f",
+      "height": 1001,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddaf:0",
+          "script_sig": "0461746f6d036e66742fa16461726773a36d726571756573745f7265616c6d64686f737468626974776f726b636430303030656e6f6e636502483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914b5897025adc110b5e0f9c3f93db92b83cd94ccf888036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "e27582d1a9bc133894ba62e1b7ec47c859b305af85ce07c634f214d42a76ed37"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138f:0",
+          "script_sig": "0461746f6d036e667428a16461726773a26d726571756573745f7265616c6d64736f6c6f68626974776f726b636430303030483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada9144331679c1bd4231b867b2c45465a250e87a7f20988036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "c0ca84817f4cefc4dadab3595c7425a5ffd0a42a7d36a5fbfc17f40060ff1859"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": {
+        "name": "solo",
+        "number": 1,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": {
+        "name": "host",
+        "number": 0,
+        "subtype": "realm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "3f23c7a68ba75c15dd1f5653720e8a015cf007084486f6756017f7bf8542f7a4",
+      "height": 1001,
+      "names": {
+       "realm:host": {
+        "id": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "status": "pending"
+       },
+       "realm:solo": {
+        "id": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "c0ca84817f4cefc4dadab3595c7425a5ffd0a42a7d36a5fbfc17f40060ff1859:0": {
+        "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": 1
+       },
+       "e27582d1a9bc133894ba62e1b7ec47c859b305af85ce07c634f214d42a76ed37:0": {
+        "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": 1
+       }
+      }
+     },
+     "note": "A and 'solo' reveal: both candidates are pending"
+    },
+    {
+     "block": {
+      "hash": "0faf12ed786db39b3b83b7dd2af9f19dbe0a66a8328fb70451dfe705b77909d1",
+      "height": 1002,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "17afe3343ca4261bdc901e46330630e9095984b34dd4a84e7f891be3b0ec64ea:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a9140af3bb0a0b09a2d35c9f59d3581f27c580660b7787",
+          "value": 10000000
+         }
+        ],
+        "txid": "04ae736f038a3cf9f7f0eea7f6f6389f4580b914d12e9b0c2516cc8efc689a8b"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "cd0d0cf79869bddb3a9f8f0b32854d83ed3ef98971e2c19a6b75eef9557a5f23:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a9140af3bb0a0b09a2d35c9f59d3581f27c580660b7787",
+          "value": 10000000
+         }
+        ],
+        "txid": "4639648d9fbbc2b560e590d8e5f23942504d64d9251a03af5b08716ae859983b"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": {
+        "name": "solo",
+        "number": 1,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": {
+        "name": "host",
+        "number": 0,
+        "subtype": "realm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "2e611a241fda8c0a2b56027a1bbe9e4a1b6739d00d42444eb4d2eaf1dc43050f",
+      "height": 1002,
+      "names": {
+       "realm:host": {
+        "id": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "status": "pending"
+       },
+       "realm:solo": {
+        "id": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "c0ca84817f4cefc4dadab3595c7425a5ffd0a42a7d36a5fbfc17f40060ff1859:0": {
+        "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": 1
+       },
+       "e27582d1a9bc133894ba62e1b7ec47c859b305af85ce07c634f214d42a76ed37:0": {
+        "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": 1
+       }
+      }
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "333a901f3d7c9359435050c1218534c7660ec0474dff54e362d6c95b3e9a1cdf",
+      "height": 1003,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "04ae736f038a3cf9f7f0eea7f6f6389f4580b914d12e9b0c2516cc8efc689a8b:0",
+          "script_sig": "0461746f6d036d6f644c5ca1697375627265616c6d73a16572756c657381a26170665b612d7a5d2b616fa178323736613931343039303930393039303930393039303930393039303930393039303930393039303930393039303938386163a161761a001e8480483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada9143d0fd4003ebd88639c6d4a44710428c77f83392b88036d6f64880461746f6d8851"
+         },
+         {
+          "prev": "e27582d1a9bc133894ba62e1b7ec47c859b305af85ce07c634f214d42a76ed37:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "74b04b59addeeb6663480f2c352b39488ae0c63803daa0e88eb162d2e65f82fd"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "4639648d9fbbc2b560e590d8e5f23942504d64d9251a03af5b08716ae859983b:0",
+          "script_sig": "0461746f6d036d6f644c5ca1697375627265616c6d73a16572756c657381a26170665b612d7a5d2b616fa178323736613931343039303930393039303930393039303930393039303930393039303930393039303930393039303938386163a161761a001e8480483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada9143d0fd4003ebd88639c6d4a44710428c77f83392b88036d6f64880461746f6d8851"
+         },
+         {
+          "prev": "c0ca84817f4cefc4dadab3595c7425a5ffd0a42a7d36a5fbfc17f40060ff1859:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "9b6b9f143316d302146513c50987dbf20915d03410be1c2981da2a27e8ccf59f"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": {
+        "name": "solo",
+        "number": 1,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": {
+        "name": "host",
+        "number": 0,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "40205081304f0f10526d305183d84966ec812476c89b0980ad38f949cba6829f",
+      "height": 1003,
+      "names": {
+       "realm:host": {
+        "id": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "status": "pending"
+       },
+       "realm:solo": {
+        "id": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "74b04b59addeeb6663480f2c352b39488ae0c63803daa0e88eb162d2e65f82fd:0": {
+        "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": 1
+       },
+       "9b6b9f143316d302146513c50987dbf20915d03410be1c2981da2a27e8ccf59f:0": {
+        "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": 1
+       }
+      }
+     },
+     "note": "both pending realms publish paid rules"
+    },
+    {
+     "block": {
+      "hash": "cea2a7166bdd9d29060a49f6f5eed7b9f8f1d932103c86237cf936909afc2096",
+      "height": 1004,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "b93d86ecc8de73542e9d821aec275fabeea6aed9937e521fbaa4894697a7a4bf:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a9147500dd3092e26ada03ac5d4207f49cfb557897f387",
+          "value": 10000000
+         }
+        ],
+        "txid": "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "c4ffb6f7fc957582065cad435a025828f802522f008579bd094a65b048ca284b:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914ee4a4ee9b82da9747d91482d0d7243ed44b8f95b87",
+          "value": 10000000
+         }
+        ],
+        "txid": "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "2d5b8d6b4d0e5c5dd3fd5d50924a9715eb2210425795075cf63c24f7c25dbd70:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a91452c5baa32a89e12eaf2d2c673401a6fa5c2a0c2487",
+          "value": 10000000
+         }
+        ],
+        "txid": "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2f"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "846fbebd10e304960a473cee8ea5b75564544728e8d4527801cb407d0013b9c7:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914f24a5cc0c48e1b7176581bf915cfc2e6ceb378bf87",
+          "value": 10000000
+         }
+        ],
+        "txid": "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0d"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": {
+        "name": "solo",
+        "number": 1,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": {
+        "name": "host",
+        "number": 0,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "eadf26a4803b8a61f755ae3508f88381ce018c25685b3cac20a10d81d9954a78",
+      "height": 1004,
+      "names": {
+       "realm:host": {
+        "id": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "status": "pending"
+       },
+       "realm:solo": {
+        "id": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "74b04b59addeeb6663480f2c352b39488ae0c63803daa0e88eb162d2e65f82fd:0": {
+        "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": 1
+       },
+       "9b6b9f143316d302146513c50987dbf20915d03410be1c2981da2a27e8ccf59f:0": {
+        "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": 1
+       }
+      }
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "eb87d910eb039a649a88949e22f8f0cf1ae24031cc0564fa01ccc0e8ca246c0d",
+      "height": 1005,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9:0",
+          "script_sig": "0461746f6d036e66744c7fa16461726773a370726571756573745f7375627265616c6d656561726c796c706172656e745f7265616c6d78423030303037363436373838383637636132663466633834356135323730363964386434633833393661333335376530626663653061336239313736336464616669306a636c61696d5f747970656472756c65483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada9143dbdf0f6217813206e0b1399686b3cc7ca65ab3288036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "b7786c8abe07f29d5aae9f7b169648da448871ab8b062e2535874143f78783df"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24:0",
+          "script_sig": "0461746f6d036e66744c7ea16461726773a370726571756573745f7375627265616c6d64656467656c706172656e745f7265616c6d78423030303037363436373838383637636132663466633834356135323730363964386434633833393661333335376530626663653061336239313736336464616669306a636c61696d5f747970656472756c65483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914c2322e1fcb99b72ca0eda54355ef4d24be1fd7ba88036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "3f59c4e04e9afb344a1f38f826a3995c8a6f5ba164d017858c7fadba7a717805"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2f:0",
+          "script_sig": "0461746f6d036e66744c7fa16461726773a370726571756573745f7375627265616c6d6561667465726c706172656e745f7265616c6d78423030303037363436373838383637636132663466633834356135323730363964386434633833393661333335376530626663653061336239313736336464616669306a636c61696d5f747970656472756c65483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada9147e11ca11d316b2e46667898afca6519b4e87263988036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "55f8625aa083e9ca1253074d55aca490391c69f8acdcbf734783c5a7d9bf03fa"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0d:0",
+          "script_sig": "0461746f6d036e66744c7da16461726773a370726571756573745f7375627265616c6d636f6e656c706172656e745f7265616c6d78423030303035303864303235323432396338633830353662323566613064323238343630636330303439373034363934383462323034373965346137393133386669306a636c61696d5f747970656472756c65483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914c3ed322367710e688617a94d27849c4271db184e88036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "81d1d921b9a626071e8ff86953fb8ecd2dcc53b667e92635383d4a1be5992731"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": {
+        "name": "solo",
+        "number": 1,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": {
+        "name": "host",
+        "number": 0,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": {
+        "name": "edge",
+        "number": 3,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": {
+        "name": "one",
+        "number": 5,
+        "parent": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0": {
+        "name": "after",
+        "number": 4,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0": {
+        "name": "early",
+        "number": 2,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "e14b91f41f3ba312b1c91c58d8f24fabac428838eded5e3a56f57c37ad62ec6f",
+      "height": 1005,
+      "names": {
+       "realm:host": {
+        "id": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "status": "pending"
+       },
+       "realm:solo": {
+        "id": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "status": "pending"
+       },
+       "subrealm:0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0:one": {
+        "id": "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:after": {
+        "id": "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:early": {
+        "id": "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:edge": {
+        "id": "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "3f59c4e04e9afb344a1f38f826a3995c8a6f5ba164d017858c7fadba7a717805:0": {
+        "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": 1
+       },
+       "55f8625aa083e9ca1253074d55aca490391c69f8acdcbf734783c5a7d9bf03fa:0": {
+        "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0": 1
+       },
+       "74b04b59addeeb6663480f2c352b39488ae0c63803daa0e88eb162d2e65f82fd:0": {
+        "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": 1
+       },
+       "81d1d921b9a626071e8ff86953fb8ecd2dcc53b667e92635383d4a1be5992731:0": {
+        "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": 1
+       },
+       "9b6b9f143316d302146513c50987dbf20915d03410be1c2981da2a27e8ccf59f:0": {
+        "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": 1
+       },
+       "b7786c8abe07f29d5aae9f7b169648da448871ab8b062e2535874143f78783df:0": {
+        "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0": 1
+       }
+      }
+     },
+     "note": "four rule claims: three under A, one under 'solo' (rule claims do not need a verified parent)"
+    },
+    {
+     "block": {
+      "hash": "1313a88ebe6d42fd812791a0a2b7c0bb5adcecbb08ea6bf2d0962d128602d448",
+      "height": 1006,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "735efb049ce84efd370bc59d22553307470c0ff8b3ba19e142f412331015fca5:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914090909090909090909090909090909090909090988ac",
+          "value": 2000000
+         },
+         {
+          "script": "6a27d30170a9a3f6b6a8e7c431aa5f37ffb6fb69e5309ea8270a6bf5d7ceac84d60da42cd400000000",
+          "value": 0
+         }
+        ],
+        "txid": "2f58b2687dfdf56b35666d201c7ff6f5d7cf8d066adfbbecee64e38291cd131c"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "bd3f8237996dd1b0c7089134a498fbb547bab92ed0b6d10cff70bb1cce1eed09:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914090909090909090909090909090909090909090988ac",
+          "value": 2000000
+         },
+         {
+          "script": "6a27d301700dba84e44eb63f534739ab2ba3cd9f5607fe5c90337c02eb38a8a960e0140d2f00000000",
+          "value": 0
+         }
+        ],
+        "txid": "77ba148bc8c818ad826d9ffbbc817ea48a21df604bfe897eda51fc0cf9e58be6"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": {
+        "name": "solo",
+        "number": 1,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": {
+        "name": "host",
+        "number": 0,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": {
+        "name": "edge",
+        "number": 3,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": {
+        "name": "one",
+        "number": 5,
+        "parent": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0": {
+        "name": "after",
+        "number": 4,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0": {
+        "name": "early",
+        "number": 2,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "ff01976c48f5dae7eda9e0cc18748347225f8c5ac2f76ce2be8445efbf1c5125",
+      "height": 1006,
+      "names": {
+       "realm:host": {
+        "id": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "status": "pending"
+       },
+       "realm:solo": {
+        "id": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "status": "pending"
+       },
+       "subrealm:0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0:one": {
+        "id": "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:after": {
+        "id": "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:early": {
+        "id": "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:edge": {
+        "id": "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "3f59c4e04e9afb344a1f38f826a3995c8a6f5ba164d017858c7fadba7a717805:0": {
+        "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": 1
+       },
+       "55f8625aa083e9ca1253074d55aca490391c69f8acdcbf734783c5a7d9bf03fa:0": {
+        "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0": 1
+       },
+       "74b04b59addeeb6663480f2c352b39488ae0c63803daa0e88eb162d2e65f82fd:0": {
+        "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": 1
+       },
+       "81d1d921b9a626071e8ff86953fb8ecd2dcc53b667e92635383d4a1be5992731:0": {
+        "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": 1
+       },
+       "9b6b9f143316d302146513c50987dbf20915d03410be1c2981da2a27e8ccf59f:0": {
+        "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": 1
+       },
+       "b7786c8abe07f29d5aae9f7b169648da448871ab8b062e2535874143f78783df:0": {
+        "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0": 1
+       }
+      }
+     },
+     "note": "payments for 'early' and 'one' while both parents are pending: not recorded"
+    },
+    {
+     "block": {
+      "hash": "3aacd517109f3aed59977b5b833de125a2c9ccfc6803a5652352910642c6d7d1",
+      "height": 1007,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "0545494d78ec68c6331ffc653f56c5aab800d6d994e14ea7926f0896a619229f",
+      "height": 1008,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "e341435fde0a8a7baa27d11faf90499df23e7bddbbc8ffcb52aa0b8b2ad17553",
+      "height": 1009,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "ab8940d1fc5666e52dba3f4b3e2aded266abdb6bfd3ca51a2a7f54cf2d8f8632",
+      "height": 1010,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "7d860824772823de7bc00b960acf55ab6c9b4d5c817a805d9de48728ba3685d6",
+      "height": 1011,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "7cab767d82f9f31522302246afca9ff60240bb01bff101c7d208015825dc5932",
+      "height": 1012,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "cb38512c21bfa861774f3add8dc7faaa23c5c819cd6816b08c74a13ba1ec40bc",
+      "height": 1013,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "b82d99ef35654a9e8b70c9f200e73a5988cb6eaeabd00886d11dd7fb989186a0",
+      "height": 1014,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "890dba42c696bba749720a98d4d06b49506d92ba9b71f62e2bb54c7bf0ed7c84",
+      "height": 1015,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "0afab6bfce4af54780d377f7732d57ac0324227dde2f115299f22ea642f66ed9",
+      "height": 1016,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "27af0ea24ebf83a27af3f244829bb96472bd0048d1bc3991a093aa8485369e25",
+      "height": 1017,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "521a5f5df5554157f1d23ce3e2816072e523bc20bd93801bf0d9c16bc90f5992",
+      "height": 1018,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "95f17abd2694a4ab3397d8ac276ad0c96136f25c03fb94efc8a1d597f8f328bc",
+      "height": 1019,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "f6fd3eff95c8de56a6836b2c8791b7544b80d5b1f5742218a1a8470f8f712e41",
+      "height": 1020,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "be0aa9e1d353a69c344a80cf055789026f023c654c520e0cf090d9fd2ae46da8",
+      "height": 1021,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "7e6fd85e66fb504ab3ea459c97329dceca23b324c6e46f1e6707878b14b56148",
+      "height": 1022,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "20104e389396a93736d296c929ceca356ae2bf03ac84658834db16aa21bc8083",
+      "height": 1023,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "390248b57f1f294f3d1c1ab58e7db0311474f91128a28a3cd1dcc19cb8a63ad1",
+      "height": 1024,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "bda562ae6f14e2c11a7026edb30366b88155ec963fc9d9ba9ab607297392a6b4",
+      "height": 1025,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "b552c58c2430a51ab3ab7d678d5881438ae3a0343fbfb1146a82c74711217a21",
+      "height": 1026,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "42214bec767492f5a9b69471a2a1760b0179d0b1219b525295a0e524b3900fee",
+      "height": 1027,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "9702226920df9100d5cca446ed34948baece0cfaa01aa17a7ea37ef0469d8f48",
+      "height": 1028,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "5f235e7f537d75a0be1c3e0c4dcbbc6fcdd65a91a485adfa851549b7146e1e13",
+      "height": 1029,
+      "txs": []
+     },
+     "expect": {
+      "atomicals": {
+       "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": {
+        "name": "solo",
+        "number": 1,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": {
+        "name": "host",
+        "number": 0,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": {
+        "name": "edge",
+        "number": 3,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": {
+        "name": "one",
+        "number": 5,
+        "parent": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0": {
+        "name": "after",
+        "number": 4,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0": {
+        "name": "early",
+        "number": 2,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "03e713e2f0a74b26fb909337e3884fc3a78c42aa899b87d1e5e35da0ab5a8290",
+      "height": 1029,
+      "names": {
+       "realm:host": {
+        "id": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "status": "pending"
+       },
+       "realm:solo": {
+        "id": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "status": "pending"
+       },
+       "subrealm:0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0:one": {
+        "id": "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:after": {
+        "id": "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:early": {
+        "id": "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:edge": {
+        "id": "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "3f59c4e04e9afb344a1f38f826a3995c8a6f5ba164d017858c7fadba7a717805:0": {
+        "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": 1
+       },
+       "55f8625aa083e9ca1253074d55aca490391c69f8acdcbf734783c5a7d9bf03fa:0": {
+        "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0": 1
+       },
+       "74b04b59addeeb6663480f2c352b39488ae0c63803daa0e88eb162d2e65f82fd:0": {
+        "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": 1
+       },
+       "81d1d921b9a626071e8ff86953fb8ecd2dcc53b667e92635383d4a1be5992731:0": {
+        "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": 1
+       },
+       "9b6b9f143316d302146513c50987dbf20915d03410be1c2981da2a27e8ccf59f:0": {
+        "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": 1
+       },
+       "b7786c8abe07f29d5aae9f7b169648da448871ab8b062e2535874143f78783df:0": {
+        "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0": 1
+       }
+      }
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "482b00f1100fe4544a20817171f29329536370cc190239c10131c7590d3b6131",
+      "height": 1030,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "ff6fab3ceb9cc5873a38964bb3c550dfbedd308f1e99cdcad9585236046b191b:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914090909090909090909090909090909090909090988ac",
+          "value": 2000000
+         },
+         {
+          "script": "6a27d30170248e12e0b66dab4b9fa72bfe1dc09371416319c449b2db38bee25d2870bf511f00000000",
+          "value": 0
+         }
+        ],
+        "txid": "60222dfd42a172eca6b085cc113a5dc35defee2d4848101dac631437fea6ab7f"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "0000a6469818d4cb763ac888090ef438e9f111e3279391f998c325abda601336:0",
+          "script_sig": "0461746f6d036e66742fa16461726773a36d726571756573745f7265616c6d64686f737468626974776f726b636430303030656e6f6e636501483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada91425cff3c31212fb1fe7900305c9c9f6d27cb3028588036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914030303030303030303030303030303030303030388ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "b43494a498800e1b96b324077e1d59edcbcbaedf218b3ad40df18a4a9d1a6a47"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "00e0a9ab04ee77e9a3499fed89d667ebc8c67dd6a453f0ebe1bd1b28bbb12d29:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914090909090909090909090909090909090909090988ac",
+          "value": 2000000
+         },
+         {
+          "script": "6a27d301702f2f1921ce3aa3f03067a1c4d7aef88613759c80a7cff7e04bbb1efa444fb4b500000000",
+          "value": 0
+         }
+        ],
+        "txid": "d04e6f99b58b31683b58042fc86cb7eb4cb072e92da9ccd26b6c05e97f13043a"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "d22e40c6d952e28b1ef9f6363a0e1cdc82dd00a569f9f5a8a56beb59d9dc1792:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914090909090909090909090909090909090909090988ac",
+          "value": 2000000
+         },
+         {
+          "script": "6a27d301700dba84e44eb63f534739ab2ba3cd9f5607fe5c90337c02eb38a8a960e0140d2f00000000",
+          "value": 0
+         }
+        ],
+        "txid": "19dde52a435d22849fb502951aec304fa66fe0e8e1c9d02988730329a96d988d"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": {
+        "name": "solo",
+        "number": 1,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": {
+        "name": "host",
+        "number": 0,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000a6469818d4cb763ac888090ef438e9f111e3279391f998c325abda601336i0": {
+        "name": "host",
+        "number": 6,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": {
+        "name": "edge",
+        "number": 3,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": {
+        "name": "one",
+        "number": 5,
+        "parent": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0": {
+        "name": "after",
+        "number": 4,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0": {
+        "name": "early",
+        "number": 2,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "9bb94614ef96da27b338cc7b4e051165a15e4770a98196781b24ae170781a66f",
+      "height": 1030,
+      "names": {
+       "realm:host": {
+        "id": "0000a6469818d4cb763ac888090ef438e9f111e3279391f998c325abda601336i0",
+        "status": "verified"
+       },
+       "realm:solo": {
+        "id": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "status": "verified"
+       },
+       "subrealm:0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0:one": {
+        "id": "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:after": {
+        "id": "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:early": {
+        "id": "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:edge": {
+        "id": "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0",
+        "status": "pending"
+       }
+      },
+      "payments": {
+       "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": 1030,
+       "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": 1030
+      },
+      "utxos": {
+       "3f59c4e04e9afb344a1f38f826a3995c8a6f5ba164d017858c7fadba7a717805:0": {
+        "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": 1
+       },
+       "55f8625aa083e9ca1253074d55aca490391c69f8acdcbf734783c5a7d9bf03fa:0": {
+        "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0": 1
+       },
+       "74b04b59addeeb6663480f2c352b39488ae0c63803daa0e88eb162d2e65f82fd:0": {
+        "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": 1
+       },
+       "81d1d921b9a626071e8ff86953fb8ecd2dcc53b667e92635383d4a1be5992731:0": {
+        "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": 1
+       },
+       "9b6b9f143316d302146513c50987dbf20915d03410be1c2981da2a27e8ccf59f:0": {
+        "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": 1
+       },
+       "b43494a498800e1b96b324077e1d59edcbcbaedf218b3ad40df18a4a9d1a6a47:0": {
+        "0000a6469818d4cb763ac888090ef438e9f111e3279391f998c325abda601336i0": 1
+       },
+       "b7786c8abe07f29d5aae9f7b169648da448871ab8b062e2535874143f78783df:0": {
+        "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0": 1
+       }
+      }
+     },
+     "note": "block c+30: 'edge' is paid while A is the verified candidate; B's reveal (earlier commit key) then displaces A, so the payment for 'after' is not recorded; 'solo' is verified, so 'one' is paid now"
+    },
+    {
+     "block": {
+      "hash": "301a318d3e8af99c2305a32a31c4f09930128666c9c440232a43399a48ae3fa8",
+      "height": 1031,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "e92679a2e62f4cb3b0f9073afe6a9a4955c6c0c1bc6f46292b64aab1d2fa3718:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914090909090909090909090909090909090909090988ac",
+          "value": 2000000
+         },
+         {
+          "script": "6a27d30170a9a3f6b6a8e7c431aa5f37ffb6fb69e5309ea8270a6bf5d7ceac84d60da42cd400000000",
+          "value": 0
+         }
+        ],
+        "txid": "ee7ecbe4c9c36652e2d69c0bab0ca1f0d7d90eece4eee0d623c5fc53be03ced9"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": {
+        "name": "solo",
+        "number": 1,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": {
+        "name": "host",
+        "number": 0,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000a6469818d4cb763ac888090ef438e9f111e3279391f998c325abda601336i0": {
+        "name": "host",
+        "number": 6,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": {
+        "name": "edge",
+        "number": 3,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": {
+        "name": "one",
+        "number": 5,
+        "parent": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0": {
+        "name": "after",
+        "number": 4,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0": {
+        "name": "early",
+        "number": 2,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "b510c60da6b05d0748ae898e0a9f05b9181f3535969559456bfa445ca9f8f097",
+      "height": 1031,
+      "names": {
+       "realm:host": {
+        "id": "0000a6469818d4cb763ac888090ef438e9f111e3279391f998c325abda601336i0",
+        "status": "verified"
+       },
+       "realm:solo": {
+        "id": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "status": "verified"
+       },
+       "subrealm:0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0:one": {
+        "id": "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:after": {
+        "id": "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:early": {
+        "id": "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0",
+        "status": "pending"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:edge": {
+        "id": "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0",
+        "status": "pending"
+       }
+      },
+      "payments": {
+       "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": 1030,
+       "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": 1030
+      },
+      "utxos": {
+       "3f59c4e04e9afb344a1f38f826a3995c8a6f5ba164d017858c7fadba7a717805:0": {
+        "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": 1
+       },
+       "55f8625aa083e9ca1253074d55aca490391c69f8acdcbf734783c5a7d9bf03fa:0": {
+        "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0": 1
+       },
+       "74b04b59addeeb6663480f2c352b39488ae0c63803daa0e88eb162d2e65f82fd:0": {
+        "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": 1
+       },
+       "81d1d921b9a626071e8ff86953fb8ecd2dcc53b667e92635383d4a1be5992731:0": {
+        "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": 1
+       },
+       "9b6b9f143316d302146513c50987dbf20915d03410be1c2981da2a27e8ccf59f:0": {
+        "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": 1
+       },
+       "b43494a498800e1b96b324077e1d59edcbcbaedf218b3ad40df18a4a9d1a6a47:0": {
+        "0000a6469818d4cb763ac888090ef438e9f111e3279391f998c325abda601336i0": 1
+       },
+       "b7786c8abe07f29d5aae9f7b169648da448871ab8b062e2535874143f78783df:0": {
+        "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0": 1
+       }
+      }
+     },
+     "note": "A no longer holds 'host': a new payment for 'early' is not recorded; 'edge' stays paid"
+    },
+    {
+     "block": {
+      "hash": "c04f6fc0f14564b9808d118c226cba7954aa58c60bbb85046f8d801c37796e25",
+      "height": 1032,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "675424a440aedca4a9bb60010b9cea4dfacf529aff35bf3ad55110322f76d047",
+      "height": 1033,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "c53debbac4835db7dc760a0360fe9461451d4166772899860e40cc8746fc1b37",
+      "height": 1034,
+      "txs": []
+     },
+     "expect": {
+      "atomicals": {
+       "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": {
+        "name": "solo",
+        "number": 1,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": {
+        "name": "host",
+        "number": 0,
+        "state": {
+         "subrealms": {
+          "rules": [
+           {
+            "o": {
+             "76a914090909090909090909090909090909090909090988ac": {
+              "v": 2000000
+             }
+            },
+            "p": "[a-z]+"
+           }
+          ]
+         }
+        },
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000a6469818d4cb763ac888090ef438e9f111e3279391f998c325abda601336i0": {
+        "name": "host",
+        "number": 6,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": {
+        "name": "edge",
+        "number": 3,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": {
+        "name": "one",
+        "number": 5,
+        "parent": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0": {
+        "name": "after",
+        "number": 4,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0": {
+        "name": "early",
+        "number": 2,
+        "parent": "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "00ccf20797e4aa49806f5c289900ac6cf9418af2c4de94e4fcd20d7c24f65318",
+      "height": 1034,
+      "names": {
+       "realm:host": {
+        "id": "0000a6469818d4cb763ac888090ef438e9f111e3279391f998c325abda601336i0",
+        "status": "verified"
+       },
+       "realm:solo": {
+        "id": "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0",
+        "status": "verified"
+       },
+       "subrealm:0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0:one": {
+        "id": "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0",
+        "status": "verified"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:after": {
+        "id": "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0",
+        "status": "pending_awaiting_payment"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:early": {
+        "id": "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0",
+        "status": "pending_awaiting_payment"
+       },
+       "subrealm:00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0:edge": {
+        "id": "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0",
+        "status": "verified"
+       }
+      },
+      "payments": {
+       "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": 1030,
+       "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": 1030
+      },
+      "utxos": {
+       "3f59c4e04e9afb344a1f38f826a3995c8a6f5ba164d017858c7fadba7a717805:0": {
+        "1f51bf70285de2be38dbb249c41963417193c01dfe2ba79f4bab6db6e0128e24i0": 1
+       },
+       "55f8625aa083e9ca1253074d55aca490391c69f8acdcbf734783c5a7d9bf03fa:0": {
+        "b5b44f44fa1ebb4be0f7cfa7809c751386f8aed7c4a16730f0a33ace21192f2fi0": 1
+       },
+       "74b04b59addeeb6663480f2c352b39488ae0c63803daa0e88eb162d2e65f82fd:0": {
+        "00007646788867ca2f4fc845a527069d8d4c8396a3357e0bfce0a3b91763ddafi0": 1
+       },
+       "81d1d921b9a626071e8ff86953fb8ecd2dcc53b667e92635383d4a1be5992731:0": {
+        "2f0d14e060a9a838eb027c33905cfe07569fcda32bab3947533fb64ee484ba0di0": 1
+       },
+       "9b6b9f143316d302146513c50987dbf20915d03410be1c2981da2a27e8ccf59f:0": {
+        "0000508d0252429c8c8056b25fa0d228460cc004970469484b20479e4a79138fi0": 1
+       },
+       "b43494a498800e1b96b324077e1d59edcbcbaedf218b3ad40df18a4a9d1a6a47:0": {
+        "0000a6469818d4cb763ac888090ef438e9f111e3279391f998c325abda601336i0": 1
+       },
+       "b7786c8abe07f29d5aae9f7b169648da448871ab8b062e2535874143f78783df:0": {
+        "d42ca40dd684acced7f56b0a27a89e30e569fbb6ff375faa31c4e7a8b6f6a3a9i0": 1
+       }
+      }
+     },
+     "note": ""
+    }
+   ]
+  },
+  {
+   "activation": 1000,
+   "name": "rule-sets",
+   "note": "a rules object is valid or not as a whole; a rule with no outputs and no bitwork fails only the claims it matches first; o holds at most 64 entries; every atomical (an FT too) starts from init",
+   "steps": [
+    {
+     "block": {
+      "hash": "c3172891d56ced4ca4bf7ca550a2e361f6393c1e32382f2bda0098122f275855",
+      "height": 1000,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "04e95e8132e71a34d52e1c20b250ecc11f9b0e318598e2e752ac11b7aed60660:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914a96b9af0ccf7071d98f9d181bb905b38d96a6cbc87",
+          "value": 10000000
+         }
+        ],
+        "txid": "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "e5d00e74cbdbfe1e778bcd973351c63ede1364f18cce1b83b8c6e4a7dd9a72b1:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914fadccc1efbaba205f9cbcda2157381df2badf82c87",
+          "value": 10000000
+         }
+        ],
+        "txid": "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "31e32eaa1d55a8b4c1a0753791f27651974e7bda02a1ece63ff55860ce271035:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a91490d616b04c5ff523fba8522af8000bfa7eb5320487",
+          "value": 10000000
+         }
+        ],
+        "txid": "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573ca"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "ff6e599e07122a8c34f4ce652b649c2308d08e11d82e05eaa41bac8cdee5e798:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914eff92a218e376fa871b7b745bfa9a6fccac74e5587",
+          "value": 10000000
+         }
+        ],
+        "txid": "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "df0260d7c811ed60f618bc968e97ad72a172b905f8928f4879dc9b7c21904e8d:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914ef034becf23927a5798f091f8011513be23bda4187",
+          "value": 10000000
+         }
+        ],
+        "txid": "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "4045e087d60af88aba85b3e03661ab31dbbe6101d1b60ea9a98e40927f49b5c5:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914d052989548e3cc8214be0b8104c8d51ae4fd0b9d87",
+          "value": 10000000
+         }
+        ],
+        "txid": "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "3e78ef874fc78fe141e00abecdbd17dd44c256fd690120e59f0c32ef44e01bb2:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914d351d8abd2c13a0724d9950c9ff8c1b16e87789a87",
+          "value": 10000000
+         }
+        ],
+        "txid": "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908be"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "73f778664f811327dad723d7854fb85e039a21224ad06a49dcf03fda3d2a544f:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914fb6b0820e292407c052f93bd8923d26e26dbd77e87",
+          "value": 10000000
+         }
+        ],
+        "txid": "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bb"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {},
+      "dat": [],
+      "fingerprint": "f6ab13cfa9587c2e30a2ccd3627766eeaa623f12b0e4a42f873faeaf1e82758b",
+      "height": 1000,
+      "names": {},
+      "payments": {},
+      "utxos": {}
+     },
+     "note": "parents commit with rules in their payload: the payload minus args is each one's init state"
+    },
+    {
+     "block": {
+      "hash": "e8018c2df3d92a44e85f7876406e8c275d0f4ab94071cf673ca7d6d4c957f51d",
+      "height": 1001,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0:0",
+          "script_sig": "0461746f6d036e66744c93a26461726773a26d726571756573745f7265616c6d646672656568626974776f726b636430303030697375627265616c6d73a16572756c657382a1617067615b612d7a5d2aa261706b5b622d7a5d5b612d7a5d2a616fa178323736613931343039303930393039303930393039303930393039303930393039303930393039303930393039303938386163a161761a000f4240483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914a9f7038fbb8f0d4e015fcc70bdedcd1f912f99a288036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "bf8c0c75ab72e4a0d5953fd7bd017b235d2deb00822831c8e5d631bee0ff6b54"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9:0",
+          "script_sig": "0461746f6d036e66744c8ea26461726773a26d726571756573745f7265616c6d6566616c737968626974776f726b636430303030697375627265616c6d73a16572756c657381a36170665b612d7a5d2b68626974776f726b6360616fa178323736613931343039303930393039303930393039303930393039303930393039303930393039303930393039303938386163a161761a000f4240483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914f63149eefa010ccf602c9ad06dc210e855eaa84488036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "03bcc8ed49f08be2090f2d716846de778e8edf6995302298a04e8093ebb3f510"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573ca:0",
+          "script_sig": "0461746f6d036e66744c84a26461726773a26d726571756573745f7265616c6d65757070657268626974776f726b636430303030697375627265616c6d73a16572756c657381a26170665b612d7a5d2b616fa178323736413931343039303930393039303930393039303930393039303930393039303930393039303930393039303938384143a161761a000f4240483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914d4b2c0b9674971b471effd6f3fa75db62480e88988036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "0e774e7f74f8242820c5127d9f9bdc64541a9421cfc50bfa4eb56072ba9810a7"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920:0",
+          "script_sig": "0461746f6d036e66744d0802a26461726773a26d726571756573745f7265616c6d646361706168626974776f726b636430303030697375627265616c6d73a16572756c657381a26170665b612d7a5d2b616fb8406430303030a16176016430303031a16176016430303032a16176016430303033a16176016430303034a16176016430303035a16176016430303036a16176016430303037a16176016430303038a16176016430303039a16176016430303061a16176016430303062a16176016430303063a16176016430303064a16176016430303065a16176016430303066a16176016430303130a16176016430303131a16176016430303132a16176016430303133a16176016430303134a16176016430303135a16176016430303136a16176016430303137a16176016430303138a16176016430303139a16176016430303161a16176016430303162a16176016430303163a16176016430303164a16176016430303165a16176016430303166a16176016430303230a16176016430303231a16176016430303232a16176016430303233a16176016430303234a16176016430303235a16176016430303236a16176016430303237a16176016430303238a16176016430303239a16176016430303261a16176016430303262a16176016430303263a16176016430303264a16176016430303265a16176016430303266a16176016430303330a16176016430303331a1614c8076016430303332a16176016430303333a16176016430303334a16176016430303335a16176016430303336a16176016430303337a16176016430303338a16176016430303339a16176016430303361a16176016430303362a16176016430303363a16176016430303364a16176016430303365a16176016430303366a1617601483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014c5d21021111111111111111111111111111111111111111111111111111111111111111ada914869588ecef97c3bab212752799868864661ccee488a914ae92e95e39efa949d174154845e98dbb3c3a81a588036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "544d0e330127be3502758386b4f92d2a149659934e83d0c1d48acaceb6cb24db"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567:0",
+          "script_sig": "0461746f6d036e66744d0802a26461726773a26d726571756573745f7265616c6d646361706268626974776f726b636430303030697375627265616c6d73a16572756c657381a26170665b612d7a5d2b616fb8416430303030a16176016430303031a16176016430303032a16176016430303033a16176016430303034a16176016430303035a16176016430303036a16176016430303037a16176016430303038a16176016430303039a16176016430303061a16176016430303062a16176016430303063a16176016430303064a16176016430303065a16176016430303066a16176016430303130a16176016430303131a16176016430303132a16176016430303133a16176016430303134a16176016430303135a16176016430303136a16176016430303137a16176016430303138a16176016430303139a16176016430303161a16176016430303162a16176016430303163a16176016430303164a16176016430303165a16176016430303166a16176016430303230a16176016430303231a16176016430303232a16176016430303233a16176016430303234a16176016430303235a16176016430303236a16176016430303237a16176016430303238a16176016430303239a16176016430303261a16176016430303262a16176016430303263a16176016430303264a16176016430303265a16176016430303266a16176016430303330a16176016430303331a1614c8976016430303332a16176016430303333a16176016430303334a16176016430303335a16176016430303336a16176016430303337a16176016430303338a16176016430303339a16176016430303361a16176016430303362a16176016430303363a16176016430303364a16176016430303365a16176016430303366a16176016430303430a1617601483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014c5d21021111111111111111111111111111111111111111111111111111111111111111ada914b1be542dbcae0ad3ad89ddb75e229e65fd538d8488a914ba39908119fd3fc2249f550fa38fdff3076639da88036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "accb7f1df71ef049d7799420f1cf1be4f15bead2b4a80e2ad3c6384f10952d62"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84:0",
+          "script_sig": "0461746f6d036466744c7ca26461726773a56e726571756573745f7469636b657265667470617268626974776f726b6364303030306b6d696e745f616d6f756e741a000f42406b6d696e745f68656967687400696d61785f6d696e747305697375627265616c6d73a16572756c657381a26170665b612d7a5d2b68626974776f726b6363616e79483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada9146f739f2638ad11d30111af2c86f5d1e1dc8adf1b8803646674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "fa1bdf1c5b296466ea2679520bfe2b14aa83cad9f872ee94502e97a2ec6add55"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908be:0",
+          "script_sig": "0461746f6d036e667434a36461726773a062246101697375627265616c6d73a16572756c657381a26170665b612d7a5d2b68626974776f726b6363616e79483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914746ae58052b227a6151065b868c7f5ebde1c8bf088036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "c5bbc26eb4795dd1c2819bb1c29168672d771cb9964b4dd2258ad6f4f521602a"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bb:0",
+          "script_sig": "0461746f6d036e667434a36461726773a0622461f5697375627265616c6d73a16572756c657381a26170665b612d7a5d2b68626974776f726b6363616e79483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada9149fc4125b38088e601b130166b711b4801a2c71fa88036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "8e1b616d9fdaa86f4e5f22cfec87ec9b9e6c572c108a6005169fb6f5a21c2172"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0": {
+        "name": "upper",
+        "number": 2,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0": {
+        "name": "capb",
+        "number": 4,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0": {
+        "name": "free",
+        "number": 0,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0": {
+        "name": "capa",
+        "number": 3,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0": {
+        "name": "falsy",
+        "number": 1,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0": {
+        "mints": 0,
+        "name": "ftpar",
+        "number": 5,
+        "subtype": "decentralized",
+        "type": "FT"
+       },
+       "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908bei0": {
+        "number": 6,
+        "subtype": null,
+        "type": "NFT"
+       },
+       "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0": {
+        "number": 7,
+        "subtype": null,
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "928a310e874c100de6d757f34cf58cae16fa64334bc4ccad8ec5970fee659daa",
+      "height": 1001,
+      "names": {
+       "realm:capa": {
+        "id": "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0",
+        "status": "pending"
+       },
+       "realm:capb": {
+        "id": "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0",
+        "status": "pending"
+       },
+       "realm:falsy": {
+        "id": "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0",
+        "status": "pending"
+       },
+       "realm:free": {
+        "id": "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0",
+        "status": "pending"
+       },
+       "realm:upper": {
+        "id": "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0",
+        "status": "pending"
+       },
+       "ticker:ftpar": {
+        "id": "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "03bcc8ed49f08be2090f2d716846de778e8edf6995302298a04e8093ebb3f510:0": {
+        "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0": 1
+       },
+       "0e774e7f74f8242820c5127d9f9bdc64541a9421cfc50bfa4eb56072ba9810a7:0": {
+        "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0": 1
+       },
+       "544d0e330127be3502758386b4f92d2a149659934e83d0c1d48acaceb6cb24db:0": {
+        "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0": 1
+       },
+       "8e1b616d9fdaa86f4e5f22cfec87ec9b9e6c572c108a6005169fb6f5a21c2172:0": {
+        "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0": 1
+       },
+       "accb7f1df71ef049d7799420f1cf1be4f15bead2b4a80e2ad3c6384f10952d62:0": {
+        "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0": 1
+       },
+       "bf8c0c75ab72e4a0d5953fd7bd017b235d2deb00822831c8e5d631bee0ff6b54:0": {
+        "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0": 1
+       },
+       "c5bbc26eb4795dd1c2819bb1c29168672d771cb9964b4dd2258ad6f4f521602a:0": {
+        "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908bei0": 1
+       }
+      }
+     },
+     "note": "parents revealed: realms free, falsy, upper, capa, capb; the dft 'ftpar'; two plain NFTs"
+    },
+    {
+     "block": {
+      "hash": "1ade9c691ea7071b2ee54075035e52f869aae0664bed492aee63c71d56c5bd30",
+      "height": 1002,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "0c6a0e33d7ae51809f95c3689fddf4cbad32618cd71dbed9cd877e1f912f055a:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914f96dfb4a0c8546102186c3c3f1d2b1907d6fd7fb87",
+          "value": 10000000
+         }
+        ],
+        "txid": "09943a7da123ca5f8df507a3bd53c8bdf412fc47852310969f8e65bee9b4da9a"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "763a29b4957f423e6c4e1559c02f6b129ecaca90f4ac223f05b045dc6de795e6:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914be8378a2e035d7d8e1075b4de8e7edda7a269f7b87",
+          "value": 10000000
+         }
+        ],
+        "txid": "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "e9dc3530414d5e364726184150f894973f77f6c9be5788accc1e6a1823a6f938:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914edb89f905657e6a6cf105255cb15461c922f9c0887",
+          "value": 10000000
+         }
+        ],
+        "txid": "90c38853fa8c28f612cc9996d4bb43fb416bb2297a5052cd5f572eca73919c13"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "2c466051f908e175c1e2042a01867b04b3cd6280e26997eb6d0b4f98b1615e89:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914c90a79d6b314d876f1f14832f5040b027fcd2f5087",
+          "value": 10000000
+         }
+        ],
+        "txid": "8bd5b1020eb725dde6555a4b6e27ad6da0e5b267a50014cedea87aba2a0e804e"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "ff3366242fd5930969a5737f19fd11c91a0d451f8f611863dc6efd810aed88ae:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914bb899a8e4a36cd9d58797e71b0e83813cac3181e87",
+          "value": 10000000
+         }
+        ],
+        "txid": "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637e"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "cfbe524add4cf0deb64bf3dea8d5c3542fa4df6a73ac130f1a51e35df4356f08:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914dbfc654d6c3fa2260e11d241056d39e8fd30c6d987",
+          "value": 10000000
+         }
+        ],
+        "txid": "6f231b5a58bab758fd48d1c40c1b2c33ec1f36c5bf130dfbd6537148cb2351f4"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "2fafe99c8702b914b78992fc6c10769fe0718883cd67ea965e26c0f5e70a5d54:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a91400b3a65dd6fa7c165e923fe764179ec09899196187",
+          "value": 10000000
+         }
+        ],
+        "txid": "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "bdab634013f2668c235a3278292154c2035b1bf0feb9c4d30c1154ae182e3500:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914036807deb82a633db94b6e897bd4485d7dcfe4ca87",
+          "value": 10000000
+         }
+        ],
+        "txid": "51831b906bb1497a33a2f0473ad57173e8cde2b6cbcb1fde9b22806b261b4122"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "632fc06e590b1fb2bceda2f2604fcb12bb0880428c9179845657f99559c223ad:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a9149e39604a1a3b6e0e9a57797192bfd0754b99d62087",
+          "value": 10000000
+         }
+        ],
+        "txid": "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cb"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0": {
+        "name": "upper",
+        "number": 2,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0": {
+        "name": "capb",
+        "number": 4,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0": {
+        "name": "free",
+        "number": 0,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0": {
+        "name": "capa",
+        "number": 3,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0": {
+        "name": "falsy",
+        "number": 1,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0": {
+        "mints": 0,
+        "name": "ftpar",
+        "number": 5,
+        "subtype": "decentralized",
+        "type": "FT"
+       },
+       "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908bei0": {
+        "number": 6,
+        "subtype": null,
+        "type": "NFT"
+       },
+       "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0": {
+        "number": 7,
+        "subtype": null,
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "6ff4fd1e1e103ea4dfa0ba59f999275b06273e98692e8f8e78db84a5a6633b0f",
+      "height": 1002,
+      "names": {
+       "realm:capa": {
+        "id": "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0",
+        "status": "pending"
+       },
+       "realm:capb": {
+        "id": "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0",
+        "status": "pending"
+       },
+       "realm:falsy": {
+        "id": "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0",
+        "status": "pending"
+       },
+       "realm:free": {
+        "id": "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0",
+        "status": "pending"
+       },
+       "realm:upper": {
+        "id": "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0",
+        "status": "pending"
+       },
+       "ticker:ftpar": {
+        "id": "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "03bcc8ed49f08be2090f2d716846de778e8edf6995302298a04e8093ebb3f510:0": {
+        "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0": 1
+       },
+       "0e774e7f74f8242820c5127d9f9bdc64541a9421cfc50bfa4eb56072ba9810a7:0": {
+        "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0": 1
+       },
+       "544d0e330127be3502758386b4f92d2a149659934e83d0c1d48acaceb6cb24db:0": {
+        "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0": 1
+       },
+       "8e1b616d9fdaa86f4e5f22cfec87ec9b9e6c572c108a6005169fb6f5a21c2172:0": {
+        "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0": 1
+       },
+       "accb7f1df71ef049d7799420f1cf1be4f15bead2b4a80e2ad3c6384f10952d62:0": {
+        "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0": 1
+       },
+       "bf8c0c75ab72e4a0d5953fd7bd017b235d2deb00822831c8e5d631bee0ff6b54:0": {
+        "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0": 1
+       },
+       "c5bbc26eb4795dd1c2819bb1c29168672d771cb9964b4dd2258ad6f4f521602a:0": {
+        "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908bei0": 1
+       }
+      }
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "650a0e47bc76bd5afef39c96ef1f833a9ffd3a1a72f8a3cded2d0e84fc003fbd",
+      "height": 1003,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "09943a7da123ca5f8df507a3bd53c8bdf412fc47852310969f8e65bee9b4da9a:0",
+          "script_sig": "0461746f6d036e66744c7da16461726773a370726571756573745f7375627265616c6d636162636c706172656e745f7265616c6d78423030303061373463393132353464393264663265623065363438396633363331316336363739393666626362383332393132316238643838333230313238653069306a636c61696d5f747970656472756c65483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada9144e73761803cdadf2874a7187252b6d2300217a2788036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "1a9ba4285aae61c8a0af0dec5fd220f6f519c233cddc745b8bdca54382827822"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1:0",
+          "script_sig": "0461746f6d036e66744c7da16461726773a370726571756573745f7375627265616c6d63626f626c706172656e745f7265616c6d78423030303061373463393132353464393264663265623065363438396633363331316336363739393666626362383332393132316238643838333230313238653069306a636c61696d5f747970656472756c65483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914e4c451d6f90b9df04529c657eec438c8cc0149b988036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "2904bd4fd70e3a30f2318d022070c448c1526f3c4de37f38b405e1de8c6ec0b2"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "90c38853fa8c28f612cc9996d4bb43fb416bb2297a5052cd5f572eca73919c13:0",
+          "script_sig": "0461746f6d036e66744c7da16461726773a370726571756573745f7375627265616c6d636162636c706172656e745f7265616c6d78423030303064333836336231633131613037343631323764623638383631343436383338373233666137363332393130363333303536303838316365386334633969306a636c61696d5f747970656472756c65483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada9142509d07dd695a1301af7ada291e58a32f3dff5b688036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "3e26b82418896f26408008162102585ac357e99bdeaaabe0cde4b4e94f596704"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "8bd5b1020eb725dde6555a4b6e27ad6da0e5b267a50014cedea87aba2a0e804e:0",
+          "script_sig": "0461746f6d036e66744c7da16461726773a370726571756573745f7375627265616c6d636162636c706172656e745f7265616c6d78423030303036636232633361333739353836663530303965336531363634303136663535616433326531373130653530333563626663636338313534353733636169306a636c61696d5f747970656472756c65483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada91470681a9c1061d534aa6b7232525d082ff18314a488036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "07ec68284524307d2cb4ddef0aedaa01cc0d08f097a3f1f1be79ecd82993916c"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637e:0",
+          "script_sig": "0461746f6d036e66744c7da16461726773a370726571756573745f7375627265616c6d636162636c706172656e745f7265616c6d78423030303062613562373431616663646265623537643265346234316230663138386531623666336662323132666632383334666130663434636138393939323069306a636c61696d5f747970656472756c65483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914071136bfee3edcc1ff32fe531132a508f9e44c3688036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "aeb54b0bad603dd3e08097afce42c2db1b5eb5bbfd91d2b4f85610236569a038"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "6f231b5a58bab758fd48d1c40c1b2c33ec1f36c5bf130dfbd6537148cb2351f4:0",
+          "script_sig": "0461746f6d036e66744c7da16461726773a370726571756573745f7375627265616c6d636162636c706172656e745f7265616c6d78423030303039396461633137303933376334653031323039303339373065636339613261643363363230653163333831623332396164343662366637306235363769306a636c61696d5f747970656472756c65483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada9140ba0ca5074fffbeb38427252dfb3d9e34c725aa888036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "eb28c9b708aae1cd437becdc959338e5b38ba29417a0b32ca2ce547484dc4b16"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873:0",
+          "script_sig": "0461746f6d036e66744c7da16461726773a370726571756573745f7375627265616c6d636b69646c706172656e745f7265616c6d78423030303066653638313764663363373039323032346136363432353064613937336631633161313334383262393832626365313135326539346534333361383469306a636c61696d5f747970656472756c65483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada9140e1fcf69091735beb181d39c5b6dfdfbb6d69d5a88036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "2abb76687385929cdded501ff1fa559a9b9c2c9b85be7a0393281a7f3d9f8d48"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "51831b906bb1497a33a2f0473ad57173e8cde2b6cbcb1fde9b22806b261b4122:0",
+          "script_sig": "0461746f6d036e66744c7da16461726773a370726571756573745f7375627265616c6d636b69646c706172656e745f7265616c6d78423634633334376566313833313263623432316634313738346361313038613431336666623231346139636139303864613434393732646239393163393038626569306a636c61696d5f747970656472756c65483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada9145f0facd56f21ecd8f197241a1db1cf1969143cf888036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "3a8c3e9a582852a13d486a0408847e3b63c2e995c2ea03768a370becbd2a4df5"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cb:0",
+          "script_sig": "0461746f6d036e66744c7da16461726773a370726571756573745f7375627265616c6d636b69646c706172656e745f7265616c6d78423734366232643966363831623666356636373761663362366563326231656230653830396233643866323634626339386361666334383531346233623439626269306a636c61696d5f747970656472756c65483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014621021111111111111111111111111111111111111111111111111111111111111111ada914a9856f098733dac2ab4566f5e0f59425e18e1b5388036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "ae274f78dcfdb8cf255707f58d39f4873e860cf31e25ad48890545724b8e7c3a"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0": {
+        "name": "upper",
+        "number": 2,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0": {
+        "name": "capb",
+        "number": 4,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0": {
+        "name": "free",
+        "number": 0,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0": {
+        "name": "capa",
+        "number": 3,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0": {
+        "name": "falsy",
+        "number": 1,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0": {
+        "mints": 0,
+        "name": "ftpar",
+        "number": 5,
+        "subtype": "decentralized",
+        "type": "FT"
+       },
+       "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0": {
+        "name": "bob",
+        "number": 8,
+        "parent": "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637ei0": {
+        "name": "abc",
+        "number": 9,
+        "parent": "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908bei0": {
+        "number": 6,
+        "subtype": null,
+        "type": "NFT"
+       },
+       "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0": {
+        "number": 7,
+        "subtype": null,
+        "type": "NFT"
+       },
+       "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873i0": {
+        "name": "kid",
+        "number": 10,
+        "parent": "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cbi0": {
+        "name": "kid",
+        "number": 11,
+        "parent": "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "559c6b152c48845483a204ef065e3ce49c98cefce3ab62525cbbeb9bbb257c12",
+      "height": 1003,
+      "names": {
+       "realm:capa": {
+        "id": "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0",
+        "status": "pending"
+       },
+       "realm:capb": {
+        "id": "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0",
+        "status": "pending"
+       },
+       "realm:falsy": {
+        "id": "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0",
+        "status": "pending"
+       },
+       "realm:free": {
+        "id": "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0",
+        "status": "pending"
+       },
+       "realm:upper": {
+        "id": "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0",
+        "status": "pending"
+       },
+       "subrealm:0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0:bob": {
+        "id": "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0",
+        "status": "pending"
+       },
+       "subrealm:0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0:abc": {
+        "id": "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637ei0",
+        "status": "pending"
+       },
+       "subrealm:0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0:kid": {
+        "id": "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873i0",
+        "status": "pending"
+       },
+       "subrealm:746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0:kid": {
+        "id": "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cbi0",
+        "status": "pending"
+       },
+       "ticker:ftpar": {
+        "id": "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "03bcc8ed49f08be2090f2d716846de778e8edf6995302298a04e8093ebb3f510:0": {
+        "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0": 1
+       },
+       "0e774e7f74f8242820c5127d9f9bdc64541a9421cfc50bfa4eb56072ba9810a7:0": {
+        "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0": 1
+       },
+       "2904bd4fd70e3a30f2318d022070c448c1526f3c4de37f38b405e1de8c6ec0b2:0": {
+        "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0": 1
+       },
+       "2abb76687385929cdded501ff1fa559a9b9c2c9b85be7a0393281a7f3d9f8d48:0": {
+        "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873i0": 1
+       },
+       "544d0e330127be3502758386b4f92d2a149659934e83d0c1d48acaceb6cb24db:0": {
+        "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0": 1
+       },
+       "8e1b616d9fdaa86f4e5f22cfec87ec9b9e6c572c108a6005169fb6f5a21c2172:0": {
+        "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0": 1
+       },
+       "accb7f1df71ef049d7799420f1cf1be4f15bead2b4a80e2ad3c6384f10952d62:0": {
+        "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0": 1
+       },
+       "ae274f78dcfdb8cf255707f58d39f4873e860cf31e25ad48890545724b8e7c3a:0": {
+        "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cbi0": 1
+       },
+       "aeb54b0bad603dd3e08097afce42c2db1b5eb5bbfd91d2b4f85610236569a038:0": {
+        "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637ei0": 1
+       },
+       "bf8c0c75ab72e4a0d5953fd7bd017b235d2deb00822831c8e5d631bee0ff6b54:0": {
+        "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0": 1
+       },
+       "c5bbc26eb4795dd1c2819bb1c29168672d771cb9964b4dd2258ad6f4f521602a:0": {
+        "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908bei0": 1
+       }
+      }
+     },
+     "note": "'abc' under free matches the free rule first: invalid; 'bob' matches the paid rule: a candidate; falsy (bitworkc ''), upper (an upper-case o key) and capb (65 o entries) have no valid rules: invalid; capa (64 entries) is valid; the dft's init rules work; an init with $a 1 folds to nothing; $a true is a set"
+    },
+    {
+     "block": {
+      "hash": "554c6862eee97e409ca7ebf827c76ef3a201597faec8f5842b19dff09b91227a",
+      "height": 1004,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "21f7277d498e7af321e0e16c71b448ed8ee7a1a6ba146803b329f1ef30372cf4",
+      "height": 1005,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "5e33cbca61204105a109020802e998bf4cb3199a6d9b83c39e09d68592c153f0",
+      "height": 1006,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "3800b4d07e05ff92bb43fad442ce9ade239ba2fd9a629a3112f7c6df4bdc4406",
+      "height": 1007,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "c64258eab1b82fe569fcc0ef0e09dbc71b03a7db45a93f44094ee5f4f44ee478",
+      "height": 1008,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "59c8a7fc7d90b426bdea42dc8d03f44acd4a0eaab9e44f81a670eeebdcf0ecd3",
+      "height": 1009,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "1e118d4522f5c8f8e723ad68081df31c519780ad2a50c295ada945cbb34526a0",
+      "height": 1010,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "71ce873bf03c6c3c62cd6dcbebfae9bcd04233e5e5a6a859eb0fe9895d12329e",
+      "height": 1011,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "76de2397d878bab0b7d2389d7aa96aa073e3fe04f16d2efb1e3aa16c9b4ab420",
+      "height": 1012,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "05342c119b6187f2ba0876467d680ec9ce2ddbfe590661a90e2f81c17cb561a8",
+      "height": 1013,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "05f54b10de7d4520cc385b048d77380146ae36cf295c80ea5ff6e5e45cfa80c8",
+      "height": 1014,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "e814e582dbb772e454e160d684de05741d518ac65fb7de806d7a97ce11463885",
+      "height": 1015,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "8e70f750fff8e3400dd1daabbdbcaab00fd63e545591c658966cec03b85302c1",
+      "height": 1016,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "9c62b4936301d73ff58b69ea4f6e27f00c7c91ba614c6f3f93509b99f1b0d672",
+      "height": 1017,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "c6230a8d769340c2fe595a3c4cd0e87cf86cb3ea6f6b506eb9916e086f158247",
+      "height": 1018,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "863f80f0196f00a1fe2b3979b9fb9346801facc01d948e34745f2c33f343c45a",
+      "height": 1019,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "df8d273f9fb630174e842c03b198fce017f4394854ac877a56d19cbb5a68141c",
+      "height": 1020,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "bcf050e508e6554bf2a4c577dd05c026211a7bf47e00867e6b137c2bb6a6e1f9",
+      "height": 1021,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "3739092c595c13cf7a086d7380a63236bf44421672ae1a7752598d04d9d8ea6f",
+      "height": 1022,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "34ab243137f86af0356e6a559bbaa0195d3184ffb85dd4a15cdb0ea560567cb9",
+      "height": 1023,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "7c7266157206fb31da72cee5a6c761fa40b4d75b9977a8f065801f6ee80155ae",
+      "height": 1024,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "c9208f7773751951e19663073f0a9b4b36060296dbf187a0cd6f1575c5ac0b51",
+      "height": 1025,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "a28f4fcb723b6c6f536bb0130cdf0cb868a36aca713540e972435cb9e5f33f0b",
+      "height": 1026,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "2ccee0ceaa37c405674ae098ffcb224ca3ce862e2d6afefe3a084011f83ee39c",
+      "height": 1027,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "1743b3ea5b3c3bd3dae184ef85397d4070a807ea23166766ef443642966a28bb",
+      "height": 1028,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "fe65d32a1f78ff59147925cebe24dba2893d3693d73c95cafb6f887ee8e6fbec",
+      "height": 1029,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "c47278580a6aaaf687dcdda4c5c2c1e6a2b7197917888890583a8891fd42c92c",
+      "height": 1030,
+      "txs": []
+     },
+     "expect": {
+      "atomicals": {
+       "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0": {
+        "name": "upper",
+        "number": 2,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0": {
+        "name": "capb",
+        "number": 4,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0": {
+        "name": "free",
+        "number": 0,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0": {
+        "name": "capa",
+        "number": 3,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0": {
+        "name": "falsy",
+        "number": 1,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0": {
+        "mints": 0,
+        "name": "ftpar",
+        "number": 5,
+        "subtype": "decentralized",
+        "type": "FT"
+       },
+       "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0": {
+        "name": "bob",
+        "number": 8,
+        "parent": "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637ei0": {
+        "name": "abc",
+        "number": 9,
+        "parent": "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908bei0": {
+        "number": 6,
+        "subtype": null,
+        "type": "NFT"
+       },
+       "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0": {
+        "number": 7,
+        "subtype": null,
+        "type": "NFT"
+       },
+       "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873i0": {
+        "name": "kid",
+        "number": 10,
+        "parent": "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cbi0": {
+        "name": "kid",
+        "number": 11,
+        "parent": "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "a11adc71e46e365ae393aeeb0e89b4f1ec7e3b5d287a8edaffd048a4e101ecd1",
+      "height": 1030,
+      "names": {
+       "realm:capa": {
+        "id": "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0",
+        "status": "verified"
+       },
+       "realm:capb": {
+        "id": "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0",
+        "status": "verified"
+       },
+       "realm:falsy": {
+        "id": "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0",
+        "status": "verified"
+       },
+       "realm:free": {
+        "id": "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0",
+        "status": "verified"
+       },
+       "realm:upper": {
+        "id": "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0",
+        "status": "verified"
+       },
+       "subrealm:0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0:bob": {
+        "id": "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0",
+        "status": "pending"
+       },
+       "subrealm:0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0:abc": {
+        "id": "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637ei0",
+        "status": "pending"
+       },
+       "subrealm:0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0:kid": {
+        "id": "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873i0",
+        "status": "pending"
+       },
+       "subrealm:746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0:kid": {
+        "id": "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cbi0",
+        "status": "pending"
+       },
+       "ticker:ftpar": {
+        "id": "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0",
+        "status": "verified"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "03bcc8ed49f08be2090f2d716846de778e8edf6995302298a04e8093ebb3f510:0": {
+        "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0": 1
+       },
+       "0e774e7f74f8242820c5127d9f9bdc64541a9421cfc50bfa4eb56072ba9810a7:0": {
+        "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0": 1
+       },
+       "2904bd4fd70e3a30f2318d022070c448c1526f3c4de37f38b405e1de8c6ec0b2:0": {
+        "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0": 1
+       },
+       "2abb76687385929cdded501ff1fa559a9b9c2c9b85be7a0393281a7f3d9f8d48:0": {
+        "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873i0": 1
+       },
+       "544d0e330127be3502758386b4f92d2a149659934e83d0c1d48acaceb6cb24db:0": {
+        "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0": 1
+       },
+       "8e1b616d9fdaa86f4e5f22cfec87ec9b9e6c572c108a6005169fb6f5a21c2172:0": {
+        "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0": 1
+       },
+       "accb7f1df71ef049d7799420f1cf1be4f15bead2b4a80e2ad3c6384f10952d62:0": {
+        "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0": 1
+       },
+       "ae274f78dcfdb8cf255707f58d39f4873e860cf31e25ad48890545724b8e7c3a:0": {
+        "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cbi0": 1
+       },
+       "aeb54b0bad603dd3e08097afce42c2db1b5eb5bbfd91d2b4f85610236569a038:0": {
+        "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637ei0": 1
+       },
+       "bf8c0c75ab72e4a0d5953fd7bd017b235d2deb00822831c8e5d631bee0ff6b54:0": {
+        "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0": 1
+       },
+       "c5bbc26eb4795dd1c2819bb1c29168672d771cb9964b4dd2258ad6f4f521602a:0": {
+        "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908bei0": 1
+       }
+      }
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "1b11c6d52050c5b6a415ab77d9d525f0906c9937779a2bb650118f2abc58a640",
+      "height": 1031,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "7b311ab2bf20a034b8581d627861da3d17e72679371e69fe75b71863e3db0a6b:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914090909090909090909090909090909090909090988ac",
+          "value": 1000000
+         },
+         {
+          "script": "6a27d30170f14b7aa0e1274b7742cbfa9de08ac090ea9e7ddd6030f99889cfcc14349b583400000000",
+          "value": 0
+         }
+        ],
+        "txid": "fd3edce5579407cf265af6b68e33c937f19c095cbf1d2543b20496ad0a94e5e7"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0": {
+        "name": "upper",
+        "number": 2,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0": {
+        "name": "capb",
+        "number": 4,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0": {
+        "name": "free",
+        "number": 0,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0": {
+        "name": "capa",
+        "number": 3,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0": {
+        "name": "falsy",
+        "number": 1,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0": {
+        "mints": 0,
+        "name": "ftpar",
+        "number": 5,
+        "subtype": "decentralized",
+        "type": "FT"
+       },
+       "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0": {
+        "name": "bob",
+        "number": 8,
+        "parent": "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637ei0": {
+        "name": "abc",
+        "number": 9,
+        "parent": "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908bei0": {
+        "number": 6,
+        "subtype": null,
+        "type": "NFT"
+       },
+       "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0": {
+        "number": 7,
+        "subtype": null,
+        "type": "NFT"
+       },
+       "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873i0": {
+        "name": "kid",
+        "number": 10,
+        "parent": "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cbi0": {
+        "name": "kid",
+        "number": 11,
+        "parent": "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "e18ccdf9d221b45ef0c27b1c5bf17799f6d617423047dc03ec297f79b32c51eb",
+      "height": 1031,
+      "names": {
+       "realm:capa": {
+        "id": "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0",
+        "status": "verified"
+       },
+       "realm:capb": {
+        "id": "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0",
+        "status": "verified"
+       },
+       "realm:falsy": {
+        "id": "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0",
+        "status": "verified"
+       },
+       "realm:free": {
+        "id": "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0",
+        "status": "verified"
+       },
+       "realm:upper": {
+        "id": "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0",
+        "status": "verified"
+       },
+       "subrealm:0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0:bob": {
+        "id": "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0",
+        "status": "pending"
+       },
+       "subrealm:0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0:abc": {
+        "id": "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637ei0",
+        "status": "pending"
+       },
+       "subrealm:0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0:kid": {
+        "id": "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873i0",
+        "status": "pending"
+       },
+       "subrealm:746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0:kid": {
+        "id": "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cbi0",
+        "status": "pending"
+       },
+       "ticker:ftpar": {
+        "id": "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0",
+        "status": "verified"
+       }
+      },
+      "payments": {
+       "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0": 1031
+      },
+      "utxos": {
+       "03bcc8ed49f08be2090f2d716846de778e8edf6995302298a04e8093ebb3f510:0": {
+        "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0": 1
+       },
+       "0e774e7f74f8242820c5127d9f9bdc64541a9421cfc50bfa4eb56072ba9810a7:0": {
+        "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0": 1
+       },
+       "2904bd4fd70e3a30f2318d022070c448c1526f3c4de37f38b405e1de8c6ec0b2:0": {
+        "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0": 1
+       },
+       "2abb76687385929cdded501ff1fa559a9b9c2c9b85be7a0393281a7f3d9f8d48:0": {
+        "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873i0": 1
+       },
+       "544d0e330127be3502758386b4f92d2a149659934e83d0c1d48acaceb6cb24db:0": {
+        "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0": 1
+       },
+       "8e1b616d9fdaa86f4e5f22cfec87ec9b9e6c572c108a6005169fb6f5a21c2172:0": {
+        "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0": 1
+       },
+       "accb7f1df71ef049d7799420f1cf1be4f15bead2b4a80e2ad3c6384f10952d62:0": {
+        "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0": 1
+       },
+       "ae274f78dcfdb8cf255707f58d39f4873e860cf31e25ad48890545724b8e7c3a:0": {
+        "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cbi0": 1
+       },
+       "aeb54b0bad603dd3e08097afce42c2db1b5eb5bbfd91d2b4f85610236569a038:0": {
+        "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637ei0": 1
+       },
+       "bf8c0c75ab72e4a0d5953fd7bd017b235d2deb00822831c8e5d631bee0ff6b54:0": {
+        "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0": 1
+       },
+       "c5bbc26eb4795dd1c2819bb1c29168672d771cb9964b4dd2258ad6f4f521602a:0": {
+        "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908bei0": 1
+       }
+      }
+     },
+     "note": "'free' is verified, so the payment for 'bob' is recorded"
+    },
+    {
+     "block": {
+      "hash": "012ccc5b3ad8fba7a88d2f5d0d42be504dc39995330d09452d6dd22b5361b53e",
+      "height": 1032,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "c12a56b791d2b31d4005228577b5f4bd70543e6511690276ba81a8f5be96ef97",
+      "height": 1033,
+      "txs": []
+     },
+     "note": ""
+    },
+    {
+     "block": {
+      "hash": "6e019c828c2ee964caf8a82bdb0efe39a4fb4a39df5461d7d7e362eafd3f4c05",
+      "height": 1034,
+      "txs": []
+     },
+     "expect": {
+      "atomicals": {
+       "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0": {
+        "name": "upper",
+        "number": 2,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0": {
+        "name": "capb",
+        "number": 4,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0": {
+        "name": "free",
+        "number": 0,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0": {
+        "name": "capa",
+        "number": 3,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0": {
+        "name": "falsy",
+        "number": 1,
+        "subtype": "realm",
+        "type": "NFT"
+       },
+       "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0": {
+        "mints": 0,
+        "name": "ftpar",
+        "number": 5,
+        "subtype": "decentralized",
+        "type": "FT"
+       },
+       "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0": {
+        "name": "bob",
+        "number": 8,
+        "parent": "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637ei0": {
+        "name": "abc",
+        "number": 9,
+        "parent": "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908bei0": {
+        "number": 6,
+        "subtype": null,
+        "type": "NFT"
+       },
+       "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0": {
+        "number": 7,
+        "subtype": null,
+        "type": "NFT"
+       },
+       "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873i0": {
+        "name": "kid",
+        "number": 10,
+        "parent": "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       },
+       "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cbi0": {
+        "name": "kid",
+        "number": 11,
+        "parent": "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0",
+        "subtype": "subrealm",
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "5feb915eab825bd6ad22664f95ab49ff59a6a5cdd1f15468c38a13c755aee517",
+      "height": 1034,
+      "names": {
+       "realm:capa": {
+        "id": "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0",
+        "status": "verified"
+       },
+       "realm:capb": {
+        "id": "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0",
+        "status": "verified"
+       },
+       "realm:falsy": {
+        "id": "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0",
+        "status": "verified"
+       },
+       "realm:free": {
+        "id": "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0",
+        "status": "verified"
+       },
+       "realm:upper": {
+        "id": "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0",
+        "status": "verified"
+       },
+       "subrealm:0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0:bob": {
+        "id": "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0",
+        "status": "verified"
+       },
+       "subrealm:0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0:abc": {
+        "id": "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637ei0",
+        "status": "pending_awaiting_payment"
+       },
+       "subrealm:0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0:kid": {
+        "id": "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873i0",
+        "status": "verified"
+       },
+       "subrealm:746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0:kid": {
+        "id": "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cbi0",
+        "status": "verified"
+       },
+       "ticker:ftpar": {
+        "id": "0000fe6817df3c7092024a664250da973f1c1a13482b982bce1152e94e433a84i0",
+        "status": "verified"
+       }
+      },
+      "payments": {
+       "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0": 1031
+      },
+      "utxos": {
+       "03bcc8ed49f08be2090f2d716846de778e8edf6995302298a04e8093ebb3f510:0": {
+        "0000d3863b1c11a0746127db68861446838723fa76329106330560881ce8c4c9i0": 1
+       },
+       "0e774e7f74f8242820c5127d9f9bdc64541a9421cfc50bfa4eb56072ba9810a7:0": {
+        "00006cb2c3a379586f5009e3e1664016f55ad32e1710e5035cbfccc8154573cai0": 1
+       },
+       "2904bd4fd70e3a30f2318d022070c448c1526f3c4de37f38b405e1de8c6ec0b2:0": {
+        "34589b3414cccf8998f93060dd7d9eea90c08ae09dfacb42774b27e1a07a4bf1i0": 1
+       },
+       "2abb76687385929cdded501ff1fa559a9b9c2c9b85be7a0393281a7f3d9f8d48:0": {
+        "8306621b0149c768095a7493dfcbc3a31d8a941c2378c3c7693c5d58a4603873i0": 1
+       },
+       "544d0e330127be3502758386b4f92d2a149659934e83d0c1d48acaceb6cb24db:0": {
+        "0000ba5b741afcdbeb57d2e4b41b0f188e1b6f3fb212ff2834fa0f44ca899920i0": 1
+       },
+       "8e1b616d9fdaa86f4e5f22cfec87ec9b9e6c572c108a6005169fb6f5a21c2172:0": {
+        "746b2d9f681b6f5f677af3b6ec2b1eb0e809b3d8f264bc98cafc48514b3b49bbi0": 1
+       },
+       "accb7f1df71ef049d7799420f1cf1be4f15bead2b4a80e2ad3c6384f10952d62:0": {
+        "000099dac170937c4e0120903970ecc9a2ad3c620e1c381b329ad46b6f70b567i0": 1
+       },
+       "ae274f78dcfdb8cf255707f58d39f4873e860cf31e25ad48890545724b8e7c3a:0": {
+        "e780bf665a1cd667e2601b92afa4b681d0ca1feeb945954371bc319da30148cbi0": 1
+       },
+       "aeb54b0bad603dd3e08097afce42c2db1b5eb5bbfd91d2b4f85610236569a038:0": {
+        "6119dc8bb4284a8ddf9e7bb6b8da57f02d7060f666d86aaefc4ee2e1ce63637ei0": 1
+       },
+       "bf8c0c75ab72e4a0d5953fd7bd017b235d2deb00822831c8e5d631bee0ff6b54:0": {
+        "0000a74c91254d92df2eb0e6489f36311c667996fbcb8329121b8d88320128e0i0": 1
+       },
+       "c5bbc26eb4795dd1c2819bb1c29168672d771cb9964b4dd2258ad6f4f521602a:0": {
+        "64c347ef18312cb421f41784ca108a413ffb214a9ca908da44972db991c908bei0": 1
+       }
+      }
+     },
+     "note": ""
+    }
+   ]
+  },
+  {
+   "activation": 1000,
+   "name": "zero-value",
+   "note": "a zero-value spendable output is used with 0 units and records nothing; an nft on a zero-value input moves under z",
+   "steps": [
+    {
+     "block": {
+      "hash": "efe49ef538baf08d6c7eaf92338cc4aa499fdfedfa1e562f0b6eca7f096585c1",
+      "height": 1000,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "7f9e656f6de09d40c2a06f730c32f04f2c4800d75acacba33dd3fca43181c365:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a9143019e386d774df3e65149c7b8b3f253223e7387987",
+          "value": 10000000
+         }
+        ],
+        "txid": "bdded2853389705b5e55ed1b4294ec12f38d346eac18386a25352ffb4cc4a4ea"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "8a758f9acfbe8bda9153ea451eb29bcd787faabde94412cc9e3935b9c0cc7c79:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a9148e3e35ab3789b40247abb71a56d02cba70680b6187",
+          "value": 10000000
+         }
+        ],
+        "txid": "000088c6362f0f562412dda5118eb99d223e384ba798ba3f7ec73bd1752082a8"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "62f33fba465acfc0ec17155d3eb4c21323a1c2359913b5185495efdd9b5a44ac:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914c27b6b023c8b82192da81b2a250f05f018e217ea87",
+          "value": 10000000
+         }
+        ],
+        "txid": "00004aea29ae7800c1b1052ee2d49c9df568ff79c2c5db51ce1785a07b2c10b9"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "4b15f1b2cf666bba5cbf879319828cda22dc189570f2980e5ad648a6a0b835cc:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914693377aa7f498ec03a14771fb9070ded1e23f33a87",
+          "value": 10000000
+         }
+        ],
+        "txid": "b81e575bdb071c1546771cb19d11be4a03769b8d1722a1409bcb8588fd0a800a"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {},
+      "dat": [],
+      "fingerprint": "8fcc462788c774fd5da568bdc5eabe0ac345f29dce7e0b9b667fd709c82da8a4",
+      "height": 1000,
+      "names": {},
+      "payments": {},
+      "utxos": {}
+     },
+     "note": "commits"
+    },
+    {
+     "block": {
+      "hash": "2d4c2ba18a8bb8d95cbf2f93eeb89c4735281f6168c77b057f3bff331ff24b32",
+      "height": 1001,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "bdded2853389705b5e55ed1b4294ec12f38d346eac18386a25352ffb4cc4a4ea:0",
+          "script_sig": "0461746f6d036e66740ea16461726773a1656e6f6e636517483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030013f21021111111111111111111111111111111111111111111111111111111111111111ad0ea16461726773a1656e6f6e63651788036e6674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 0
+         }
+        ],
+        "txid": "b0e11cfa770d5633ea6558b81096dbc49d30afb734b9a06ad3a156f2abfcb712"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "000088c6362f0f562412dda5118eb99d223e384ba798ba3f7ec73bd1752082a8:0",
+          "script_sig": "0461746f6d02667428a16461726773a26e726571756573745f7469636b6572637a766168626974776f726b636430303030483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014521021111111111111111111111111111111111111111111111111111111111111111ada914583fc003d7d0edbf18f1fb0f37523e9507ba703688026674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "a7cd39c5aba680901f68f1e0bdb03953450bbf0dd80a78d456f111270cda3952"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "00004aea29ae7800c1b1052ee2d49c9df568ff79c2c5db51ce1785a07b2c10b9:0",
+          "script_sig": "0461746f6d02667428a16461726773a26e726571756573745f7469636b6572637a766268626974776f726b636430303030483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014521021111111111111111111111111111111111111111111111111111111111111111ada914b977f9c25ade9af6ce14c000304bcfd0ba0c1c1488026674880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 500000
+         }
+        ],
+        "txid": "302149a4e524fc2829e35328ced7622a7a4761e577943fd6e389c917edb9ed70"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "00004aea29ae7800c1b1052ee2d49c9df568ff79c2c5db51ce1785a07b2c10b9i0": {
+        "name": "zvb",
+        "number": 2,
+        "subtype": "direct",
+        "type": "FT"
+       },
+       "000088c6362f0f562412dda5118eb99d223e384ba798ba3f7ec73bd1752082a8i0": {
+        "name": "zva",
+        "number": 1,
+        "subtype": "direct",
+        "type": "FT"
+       },
+       "bdded2853389705b5e55ed1b4294ec12f38d346eac18386a25352ffb4cc4a4eai0": {
+        "number": 0,
+        "subtype": null,
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "c7b0a0c20771e7fa3a6af464e53c473be3c60ac19d995d848b66f41ace157bc0",
+      "height": 1001,
+      "names": {
+       "ticker:zva": {
+        "id": "000088c6362f0f562412dda5118eb99d223e384ba798ba3f7ec73bd1752082a8i0",
+        "status": "pending"
+       },
+       "ticker:zvb": {
+        "id": "00004aea29ae7800c1b1052ee2d49c9df568ff79c2c5db51ce1785a07b2c10b9i0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "302149a4e524fc2829e35328ced7622a7a4761e577943fd6e389c917edb9ed70:0": {
+        "00004aea29ae7800c1b1052ee2d49c9df568ff79c2c5db51ce1785a07b2c10b9i0": 500000
+       },
+       "a7cd39c5aba680901f68f1e0bdb03953450bbf0dd80a78d456f111270cda3952:0": {
+        "000088c6362f0f562412dda5118eb99d223e384ba798ba3f7ec73bd1752082a8i0": 1000000
+       },
+       "b0e11cfa770d5633ea6558b81096dbc49d30afb734b9a06ad3a156f2abfcb712:0": {
+        "bdded2853389705b5e55ed1b4294ec12f38d346eac18386a25352ffb4cc4a4eai0": 1
+       }
+      }
+     },
+     "note": "an nft minted onto a zero-value output 0; two direct fts"
+    },
+    {
+     "block": {
+      "hash": "1d1f91d3fd9e76a30524b564ce17d278204bd72d51bf9f4ef1e34c40835710ea",
+      "height": 1002,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "a7cd39c5aba680901f68f1e0bdb03953450bbf0dd80a78d456f111270cda3952:0",
+          "script_sig": ""
+         },
+         {
+          "prev": "302149a4e524fc2829e35328ced7622a7a4761e577943fd6e389c917edb9ed70:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914020202020202020202020202020202020202020288ac",
+          "value": 1000000
+         },
+         {
+          "script": "76a914030303030303030303030303030303030303030388ac",
+          "value": 0
+         }
+        ],
+        "txid": "befad792dea7af5ac9120bb1da243e542950d4cb0196edd46ef4affa2a9a8ccc"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "00004aea29ae7800c1b1052ee2d49c9df568ff79c2c5db51ce1785a07b2c10b9i0": {
+        "name": "zvb",
+        "number": 2,
+        "subtype": "direct",
+        "type": "FT"
+       },
+       "000088c6362f0f562412dda5118eb99d223e384ba798ba3f7ec73bd1752082a8i0": {
+        "name": "zva",
+        "number": 1,
+        "subtype": "direct",
+        "type": "FT"
+       },
+       "bdded2853389705b5e55ed1b4294ec12f38d346eac18386a25352ffb4cc4a4eai0": {
+        "number": 0,
+        "subtype": null,
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "fd0abb9c6fe1f4c6f4cf75c1b8eddfd360f2f0d3af9d4de4fbe46c0691df5429",
+      "height": 1002,
+      "names": {
+       "ticker:zva": {
+        "id": "000088c6362f0f562412dda5118eb99d223e384ba798ba3f7ec73bd1752082a8i0",
+        "status": "pending"
+       },
+       "ticker:zvb": {
+        "id": "00004aea29ae7800c1b1052ee2d49c9df568ff79c2c5db51ce1785a07b2c10b9i0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "b0e11cfa770d5633ea6558b81096dbc49d30afb734b9a06ad3a156f2abfcb712:0": {
+        "bdded2853389705b5e55ed1b4294ec12f38d346eac18386a25352ffb4cc4a4eai0": 1
+       },
+       "befad792dea7af5ac9120bb1da243e542950d4cb0196edd46ef4affa2a9a8ccc:0": {
+        "000088c6362f0f562412dda5118eb99d223e384ba798ba3f7ec73bd1752082a8i0": 1000000
+       }
+      }
+     },
+     "note": "zva fills output 0; zvb starts at output 1, worth 0: it is used with 0 units, so there is no fallback and zvb's 500,000 units burn; nothing is recorded on output 1"
+    },
+    {
+     "block": {
+      "hash": "d2d5e50e1aae9ec5ac90360a0a8b46d3516825327333ede727a70678986a5983",
+      "height": 1003,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "b81e575bdb071c1546771cb19d11be4a03769b8d1722a1409bcb8588fd0a800a:0",
+          "script_sig": "0461746f6d017a49a17842626464656432383533333839373035623565353565643162343239346563313266333864333436656163313833383661323533353266666234636334613465616930a1613101483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030014421021111111111111111111111111111111111111111111111111111111111111111ada914104dc0266f3522df9f330549f3adc80faf3360e788017a880461746f6d8851"
+         },
+         {
+          "prev": "b0e11cfa770d5633ea6558b81096dbc49d30afb734b9a06ad3a156f2abfcb712:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914040404040404040404040404040404040404040488ac",
+          "value": 1000000
+         },
+         {
+          "script": "76a914050505050505050505050505050505050505050588ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "7949f87b4516a95468f903418c5f26a47a05abc77ebe92b9ae9336434fa7af5f"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "00004aea29ae7800c1b1052ee2d49c9df568ff79c2c5db51ce1785a07b2c10b9i0": {
+        "name": "zvb",
+        "number": 2,
+        "subtype": "direct",
+        "type": "FT"
+       },
+       "000088c6362f0f562412dda5118eb99d223e384ba798ba3f7ec73bd1752082a8i0": {
+        "name": "zva",
+        "number": 1,
+        "subtype": "direct",
+        "type": "FT"
+       },
+       "bdded2853389705b5e55ed1b4294ec12f38d346eac18386a25352ffb4cc4a4eai0": {
+        "number": 0,
+        "subtype": null,
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "22e222e2fc1f5d9755b86eb273b0fc033530a5995a7765923a0d24dc273f36c2",
+      "height": 1003,
+      "names": {
+       "ticker:zva": {
+        "id": "000088c6362f0f562412dda5118eb99d223e384ba798ba3f7ec73bd1752082a8i0",
+        "status": "pending"
+       },
+       "ticker:zvb": {
+        "id": "00004aea29ae7800c1b1052ee2d49c9df568ff79c2c5db51ce1785a07b2c10b9i0",
+        "status": "pending"
+       }
+      },
+      "payments": {},
+      "utxos": {
+       "7949f87b4516a95468f903418c5f26a47a05abc77ebe92b9ae9336434fa7af5f:1": {
+        "bdded2853389705b5e55ed1b4294ec12f38d346eac18386a25352ffb4cc4a4eai0": 1
+       },
+       "befad792dea7af5ac9120bb1da243e542950d4cb0196edd46ef4affa2a9a8ccc:0": {
+        "000088c6362f0f562412dda5118eb99d223e384ba798ba3f7ec73bd1752082a8i0": 1000000
+       }
+      }
+     },
+     "note": "z moves the nft from its zero-value input to output 1 (upstream burns it)"
+    }
+   ]
+  },
+  {
+   "activation": 1000,
+   "name": "empty-payload",
+   "note": "an empty payload is invalid while input 1 spends an output of the same commit transaction, so a miner cannot empty a payload by re-encoding a continuation push",
+   "steps": [
+    {
+     "block": {
+      "hash": "0f33dc1b062ab9b70d45db50e8c0e5cc509771c898ddad2740c3fef11fca2d04",
+      "height": 1000,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "a07f881ffdc19b09aa58d23349cec78b7055d11cd3c1dfc6cef597079be4a293:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914465e7e44e5744502ee7c42a9a88b05af901f9cc087",
+          "value": 1000000
+         },
+         {
+          "script": "a9147b5ca70eb7e86e67484df1ec3b9e61f3d375d19d87",
+          "value": 1000000
+         }
+        ],
+        "txid": "3f94733f5959b805635e87c905d13e7149b84fcb80bc205e817fd98eb92650ad"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "b133f2149090087cdc9b80941041748593674e590ccdc5555f41b152ec41a967:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914465e7e44e5744502ee7c42a9a88b05af901f9cc087",
+          "value": 1000000
+         },
+         {
+          "script": "a9147b5ca70eb7e86e67484df1ec3b9e61f3d375d19d87",
+          "value": 1000000
+         }
+        ],
+        "txid": "11f0217ec0a52d68c069685a5892e54380370ae5ca3030ac9ce3fa25ecea94ac"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "9dee62884ca4b8c89fb5e7ee543d54723dc4c0cf556616abb5b9d0ef3666e9ab:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914465e7e44e5744502ee7c42a9a88b05af901f9cc087",
+          "value": 1000000
+         },
+         {
+          "script": "76a914070707070707070707070707070707070707070788ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "52c9483841aa39ee05f1405f3b441a2314c237f183c99c46065f4d04980b4dd5"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "739eddc99e9d202821b4f3d446499a1b9c9e42939f4c45af93e5b6a45efb6116:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "a914465e7e44e5744502ee7c42a9a88b05af901f9cc087",
+          "value": 1000000
+         }
+        ],
+        "txid": "1a3bbc1fc720c0a5a0d1fa7f63c905422d0d9ff6836fbb5b79b88ed02d193de2"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {},
+      "dat": [],
+      "fingerprint": "1ccabc955f414b39f7b4b6fba1450752798dd0f8f305dbe92e977e6a3c950e86",
+      "height": 1000,
+      "names": {},
+      "payments": {},
+      "utxos": {}
+     },
+     "note": "commits: the 'nft' part for input 0 carries no chunk; the whole payload is in a '+' part"
+    },
+    {
+     "block": {
+      "hash": "d0914bc0ef6f7f682713e4f95c80e632777e06aba711d09733019602856d89b4",
+      "height": 1001,
+      "txs": [
+       {
+        "inputs": [
+         {
+          "prev": "3f94733f5959b805635e87c905d13e7149b84fcb80bc205e817fd98eb92650ad:0",
+          "script_sig": "0461746f6d036e6674483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030012f21021111111111111111111111111111111111111111111111111111111111111111ad036e6674880461746f6d8851"
+         },
+         {
+          "prev": "3f94733f5959b805635e87c905d13e7149b84fcb80bc205e817fd98eb92650ad:1",
+          "script_sig": "0461746f6d012b0fa16461726773a1656e6f6e63651818483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030013e21021111111111111111111111111111111111111111111111111111111111111111ad0fa16461726773a1656e6f6e6365181888012b880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "959699ac3d4142e022b8bbd9e2356543dc89a7837510438190fee9bb5c14731d"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "11f0217ec0a52d68c069685a5892e54380370ae5ca3030ac9ce3fa25ecea94ac:0",
+          "script_sig": "0461746f6d036e6674483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030012f21021111111111111111111111111111111111111111111111111111111111111111ad036e6674880461746f6d8851"
+         },
+         {
+          "prev": "11f0217ec0a52d68c069685a5892e54380370ae5ca3030ac9ce3fa25ecea94ac:1",
+          "script_sig": "4c0461746f6d012b0fa16461726773a1656e6f6e63651818483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030013e21021111111111111111111111111111111111111111111111111111111111111111ad0fa16461726773a1656e6f6e6365181888012b880461746f6d8851"
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "490ec622aa14b93748cb6bebd2a87a27f4efde353c69fcb769813d47eb2bdd67"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "52c9483841aa39ee05f1405f3b441a2314c237f183c99c46065f4d04980b4dd5:0",
+          "script_sig": "0461746f6d036e6674483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030012f21021111111111111111111111111111111111111111111111111111111111111111ad036e6674880461746f6d8851"
+         },
+         {
+          "prev": "52c9483841aa39ee05f1405f3b441a2314c237f183c99c46065f4d04980b4dd5:1",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "3aba790eeabefb76450d28c295b7cf661ab954fe7f5abc4669cca45a4c65f8a1"
+       },
+       {
+        "inputs": [
+         {
+          "prev": "1a3bbc1fc720c0a5a0d1fa7f63c905422d0d9ff6836fbb5b79b88ed02d193de2:0",
+          "script_sig": "0461746f6d036e6674483030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030012f21021111111111111111111111111111111111111111111111111111111111111111ad036e6674880461746f6d8851"
+         },
+         {
+          "prev": "2099b1dcb8988e669cf3a6422951dc2cf0efb9a6a62b512e6addd39ddff957e8:0",
+          "script_sig": ""
+         }
+        ],
+        "outputs": [
+         {
+          "script": "76a914010101010101010101010101010101010101010188ac",
+          "value": 1000000
+         }
+        ],
+        "txid": "b3499f3d9b2bd7ad997e66d55c0a12a035cb9cbde93538663cd1672a70cf65f8"
+       }
+      ]
+     },
+     "expect": {
+      "atomicals": {
+       "1a3bbc1fc720c0a5a0d1fa7f63c905422d0d9ff6836fbb5b79b88ed02d193de2i0": {
+        "number": 1,
+        "subtype": null,
+        "type": "NFT"
+       },
+       "3f94733f5959b805635e87c905d13e7149b84fcb80bc205e817fd98eb92650adi0": {
+        "number": 0,
+        "subtype": null,
+        "type": "NFT"
+       }
+      },
+      "dat": [],
+      "fingerprint": "20c31845127707cd4174d76583738bd12bff80b0a8716cb967018fc994812098",
+      "height": 1001,
+      "names": {},
+      "payments": {},
+      "utxos": {
+       "959699ac3d4142e022b8bbd9e2356543dc89a7837510438190fee9bb5c14731d:0": {
+        "3f94733f5959b805635e87c905d13e7149b84fcb80bc205e817fd98eb92650adi0": 1
+       },
+       "b3499f3d9b2bd7ad997e66d55c0a12a035cb9cbde93538663cd1672a70cf65f8:0": {
+        "1a3bbc1fc720c0a5a0d1fa7f63c905422d0d9ff6836fbb5b79b88ed02d193de2i0": 1
+       }
+      }
+     },
+     "note": "honest: input 1 completes the payload and it mints; cut: input 1's 'atom' push was re-encoded (OP_PUSHDATA1), collection stops and the payload would be empty: invalid; plain: input 1 spends the commit transaction's other output, the payload is empty: invalid; alone: input 1 comes from elsewhere, the empty payload means {} and a plain nft mints"
+    }
+   ]
   }
  ],
  "spec": "datomicals ledger",
- "version": "1.0"
+ "version": "1.1.1"
 }

@@ -1,7 +1,7 @@
 {
   "protocol": "dalkanes",
-  "spec_version": "0.4",
-  "notes": "Verified sender (spec §6.5). raw_tx_hex is a whole transaction; sender_hash160 is the 20-byte HASH160 an indexer must report for it, or null for no sender. The legacy sighash needs only the transaction and the P2PKH script code for the key in input 0.",
+  "spec_version": "0.5.1",
+  "notes": "Verified sender (spec §6.5). raw_tx_hex is a whole transaction; sender_hash160 is the 20-byte HASH160 an indexer must report for it, or null for no sender. The legacy sighash needs only the transaction and the P2PKH script code for the key in input 0. Where signature_valid is true, the input-0 signature verifies under consensus rules (lax DER, S normalised, libsecp256k1 key parsing, as Dogecoin Core CPubKey::Verify), so a null sender is down to the rule the case names alone. Since 0.5.1: hash type exactly 0x01; exactly two direct pushes; keys 02/03 (33 bytes) or 04 (65 bytes); strict DER (BIP66); low S; no sender for a coinbase.",
   "cases": [
     {
       "name": "howl_mainnet_claim_has_a_sender",
@@ -9,6 +9,122 @@
       "raw_tx_hex": "02000000014eb44ca271c7c0d512e9096b2676b315451412538fbe97c21e21fc757a84a411030000006b483045022100bb670cb3b5c1dd4ee3a5314a01a54fd51953bdc66bfa6e806c0d5402e9b61f6f0220677fb5200f4223b3b167de52f17fd02f6269b6aa9df2a32197d63723425d2b1901210323cb4e375dfb2356d7ce7dfb6bc53da14bcad9e4c675f515c6aaa18f950c85fcffffffff020024f400000000000f6a0dd101e2928b0323c09a0c024d014007e604000000001976a9149dabb48cc18082a37ff23d46f891f5f9256d8d1288ac00000000",
       "sender_hash160": "9dabb48cc18082a37ff23d46f891f5f9256d8d12",
       "why": "The pubkey hash contains the byte 0xab (OP_CODESEPARATOR). The script code is the P2PKH script as data; removing 0xab bytes from inside the 20-byte push changes the sighash and loses the sender. The call is a Howl claim (opcode 77, output 1) that burns 0.16 DOGE on the carrier."
+    },
+    {
+      "name": "sighash_all_has_a_sender",
+      "source": "signed for spec 0.4.4 with the dogex sender.rs test key (0x07 x 32), carrier 6a06d10105006400; dogex spec_sender_vectors verifies each signature under its own hash type",
+      "raw_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000070000006b48304502210098594f036bc7987ea3912854a8b640b71258e706cb3f68918a936f9b9752ff2202207d343879b7f10dc6e9c3c4f700e7f886bb7ca714df9e32560fc9e8c999eb028d012102989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6fffffffff010000000000000000086a06d1010500640000000000",
+      "sender_hash160": "a3c6b1ee4a49d9f2af3b3802974744fba924164a",
+      "hash_type": 1,
+      "signature_valid": true,
+      "why": "Hash type 0x01 (SIGHASH_ALL)."
+    },
+    {
+      "name": "uncompressed_key_has_a_sender",
+      "source": "signed for spec 0.5.1 with the dogex sender.rs test key (0x07 x 32), RFC 6979-style deterministic k (sha256(key || z)), low S unless stated; carrier 6a06d10105006400; input 0 spends 00..00:7",
+      "raw_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000070000008b483045022100da2ffdc007ec65e8f4ddd51e4f418be4d787d691b55062f2b0758b67fe33caa3022068d478e9fe41c98280f404c06fcd5daabf7fc87cbfd76539a4700571a706de56014104989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6f631f4d05b3ae518776ee08755a7703e64b2ebc32547504de0b55a142d4ecdf80ffffffff010000000000000000086a06d1010500640000000000",
+      "sender_hash160": "8f4dbbef722fe0b903a9d28696e042e27af9a11d",
+      "hash_type": 1,
+      "signature_valid": true,
+      "why": "A 65-byte key with prefix 04. The sender is HASH160 of the 65 bytes as pushed."
+    },
+    {
+      "name": "sighash_all_anyonecanpay_has_no_sender",
+      "source": "signed for spec 0.5.1 with the dogex sender.rs test key (0x07 x 32), RFC 6979-style deterministic k (sha256(key || z)), low S unless stated; carrier 6a06d10105006400; input 0 spends 00..00:7",
+      "raw_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000070000006a47304402200f878ff31837a6715e67fd8ff2edcb8c689445ce46ee7b0bc7fe84ad7a414c9f0220495601af35599ae855d6915413685ab712415a674c31a85a38e92535ab4dce78812102989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6fffffffff010000000000000000086a06d1010500640000000000",
+      "sender_hash160": null,
+      "hash_type": 129,
+      "signature_valid": true,
+      "why": "Hash type 0x81. Since 0.5.1 only 0x01 gives a sender: an ANYONECANPAY signature commits to input 0 alone, so it can be moved into input 0 of a different transaction with a different carrier."
+    },
+    {
+      "name": "hash_type_0x41_has_no_sender",
+      "source": "signed for spec 0.4.4 with the dogex sender.rs test key; dogex spec_sender_vectors verifies the signature",
+      "raw_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000070000006b483045022100ca02706ba4b38ce3c2f43df9c77a96fd5f3dbc8a327aa81e0afe4ce9ac0b7e7c02202dcb37a8c681ab41bfed5fee13ba11fcbda7deac36ad846f04558e66d291714b412102989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6fffffffff010000000000000000086a06d1010500640000000000",
+      "sender_hash160": null,
+      "hash_type": 65,
+      "signature_valid": true,
+      "why": "The signature verifies (consensus treats base type 0x41 & 0x1f = 1 as ALL), but §6.5 accepts only 0x01 and 0x81. Before spec 0.4.4 dogex accepted any hash type whose low five bits were 1."
+    },
+    {
+      "name": "hash_type_0x21_has_no_sender",
+      "source": "signed for spec 0.4.4 with the dogex sender.rs test key; dogex spec_sender_vectors verifies the signature",
+      "raw_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000070000006b483045022100dd5209d60d8070005bdc6d99100c38f702add28ca371314a7e08a3674350899f02202e4a0ca17b91e7857ea4e35ed2c5bd4a24136ce96ff2f055d1cecddb1411b597212102989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6fffffffff010000000000000000086a06d1010500640000000000",
+      "sender_hash160": null,
+      "hash_type": 33,
+      "signature_valid": true,
+      "why": "As 0x41: a valid signature with an undefined hash-type bit set gives no sender."
+    },
+    {
+      "name": "hybrid_key_has_no_sender",
+      "source": "signed for spec 0.5.1 with the dogex sender.rs test key (0x07 x 32), RFC 6979-style deterministic k (sha256(key || z)), low S unless stated; carrier 6a06d10105006400; input 0 spends 00..00:7",
+      "raw_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000070000008b483045022100d3efa53800f0a4e83cca516c473143a4ae5bd8a13af51a047de042aaee4836e702204d3a3ce6e28a7fbbe6c0779a11c5e45da682c13150c7646ac8033c1da6b3325f014106989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6f631f4d05b3ae518776ee08755a7703e64b2ebc32547504de0b55a142d4ecdf80ffffffff010000000000000000086a06d1010500640000000000",
+      "sender_hash160": null,
+      "hash_type": 1,
+      "signature_valid": true,
+      "why": "A 65-byte hybrid key (prefix 06 or 07). libsecp256k1 parses it and the signature verifies, but only 02/03 (33 bytes) and 04 (65 bytes) are allowed."
+    },
+    {
+      "name": "pushdata1_signature_has_no_sender",
+      "source": "signed for spec 0.5.1 with the dogex sender.rs test key (0x07 x 32), RFC 6979-style deterministic k (sha256(key || z)), low S unless stated; carrier 6a06d10105006400; input 0 spends 00..00:7",
+      "raw_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000070000006c4c48304502210098594f036bc7987ea3912854a8b640b71258e706cb3f68918a936f9b9752ff2202207d343879b7f10dc6e9c3c4f700e7f886bb7ca714df9e32560fc9e8c999eb028d012102989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6fffffffff010000000000000000086a06d1010500640000000000",
+      "sender_hash160": null,
+      "hash_type": 1,
+      "signature_valid": true,
+      "why": "The signature is pushed with OP_PUSHDATA1. Input 0 must be exactly two direct pushes (opcodes 0x01-0x4b)."
+    },
+    {
+      "name": "pushdata2_key_has_no_sender",
+      "source": "signed for spec 0.5.1 with the dogex sender.rs test key (0x07 x 32), RFC 6979-style deterministic k (sha256(key || z)), low S unless stated; carrier 6a06d10105006400; input 0 spends 00..00:7",
+      "raw_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000070000006d48304502210098594f036bc7987ea3912854a8b640b71258e706cb3f68918a936f9b9752ff2202207d343879b7f10dc6e9c3c4f700e7f886bb7ca714df9e32560fc9e8c999eb028d014d210002989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6fffffffff010000000000000000086a06d1010500640000000000",
+      "sender_hash160": null,
+      "hash_type": 1,
+      "signature_valid": true,
+      "why": "The key is pushed with OP_PUSHDATA2."
+    },
+    {
+      "name": "pushdata4_key_has_no_sender",
+      "source": "signed for spec 0.5.1 with the dogex sender.rs test key (0x07 x 32), RFC 6979-style deterministic k (sha256(key || z)), low S unless stated; carrier 6a06d10105006400; input 0 spends 00..00:7",
+      "raw_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000070000006f48304502210098594f036bc7987ea3912854a8b640b71258e706cb3f68918a936f9b9752ff2202207d343879b7f10dc6e9c3c4f700e7f886bb7ca714df9e32560fc9e8c999eb028d014e2100000002989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6fffffffff010000000000000000086a06d1010500640000000000",
+      "sender_hash160": null,
+      "hash_type": 1,
+      "signature_valid": true,
+      "why": "The key is pushed with OP_PUSHDATA4 (which §5.1 does not read either)."
+    },
+    {
+      "name": "trailing_push_has_no_sender",
+      "source": "signed for spec 0.5.1 with the dogex sender.rs test key (0x07 x 32), RFC 6979-style deterministic k (sha256(key || z)), low S unless stated; carrier 6a06d10105006400; input 0 spends 00..00:7",
+      "raw_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000070000006c48304502210098594f036bc7987ea3912854a8b640b71258e706cb3f68918a936f9b9752ff2202207d343879b7f10dc6e9c3c4f700e7f886bb7ca714df9e32560fc9e8c999eb028d012102989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6f51ffffffff010000000000000000086a06d1010500640000000000",
+      "sender_hash160": null,
+      "hash_type": 1,
+      "why": "A third push (OP_1) follows the key. Input 0 must be exactly <sig> <key>."
+    },
+    {
+      "name": "high_s_has_no_sender",
+      "source": "signed for spec 0.5.1 with the dogex sender.rs test key (0x07 x 32), RFC 6979-style deterministic k (sha256(key || z)), low S unless stated; carrier 6a06d10105006400; input 0 spends 00..00:7",
+      "raw_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000070000006c49304602210098594f036bc7987ea3912854a8b640b71258e706cb3f68918a936f9b9752ff2202210082cbc786480ef239163c3b08ff180777ff3235d1cfaa6de5b00875c3364b3eb4012102989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6fffffffff010000000000000000086a06d1010500640000000000",
+      "sender_hash160": null,
+      "hash_type": 1,
+      "signature_valid": true,
+      "why": "S above n/2. Consensus (lax DER, S normalised) accepts it; Dogecoin Core standardness (SCRIPT_VERIFY_LOW_S) and this rule do not."
+    },
+    {
+      "name": "non_strict_der_has_no_sender",
+      "source": "signed for spec 0.5.1 with the dogex sender.rs test key (0x07 x 32), RFC 6979-style deterministic k (sha256(key || z)), low S unless stated; carrier 6a06d10105006400; input 0 spends 00..00:7",
+      "raw_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000070000006c4930460222000098594f036bc7987ea3912854a8b640b71258e706cb3f68918a936f9b9752ff2202207d343879b7f10dc6e9c3c4f700e7f886bb7ca714df9e32560fc9e8c999eb028d012102989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6fffffffff010000000000000000086a06d1010500640000000000",
+      "sender_hash160": null,
+      "hash_type": 1,
+      "signature_valid": true,
+      "why": "R carries an extra leading 0x00. A lax DER parser reads the same R; BIP66 strict DER (SCRIPT_VERIFY_DERSIG) rejects it, and so does this rule."
+    },
+    {
+      "name": "coinbase_has_no_sender",
+      "source": "signed for spec 0.5.1 with the dogex sender.rs test key (0x07 x 32), RFC 6979-style deterministic k (sha256(key || z)), low S unless stated; carrier 6a06d10105006400; input 0 spends 00..00:7",
+      "raw_tx_hex": "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff6a47304402201447f974cd75bc6b81c333fdbf639c5323d14645f1930276f0df796f6ccd94380220777b3640210a136313e8db11f9765127791df8a309886b233c05a5bf87fabf0b012102989c0b76cb563971fdc9bef31ec06c3560f3249d6ee9e5d83c57625596e05f6fffffffff010000000000000000086a06d1010500640000000000",
+      "sender_hash160": null,
+      "hash_type": 1,
+      "signature_valid": true,
+      "why": "Input 0 spends the null outpoint (all-zero txid, index 0xffffffff): a coinbase. A coinbase never has a sender, even with a valid signature in its scriptSig."
     }
   ]
 }

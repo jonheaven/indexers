@@ -192,6 +192,15 @@ pub struct Envelope {
   pub op: String,
   pub chunks: Vec<Vec<u8>>,
   pub redeem: Vec<u8>,
+  /// The signature push (P_{k+1}), kept for rule 6 of section 4.3.
+  pub sig: Vec<u8>,
+}
+
+impl Envelope {
+  /// Section 4.3 rule 6 (spec 1.1.0): the signature ends in SIGHASH_ALL (0x01). Empty is "not 0x01".
+  pub fn signs_all(&self) -> bool {
+    self.sig.last() == Some(&0x01)
+  }
 }
 
 /// §4.3 rules 1–3 on one scriptSig (rules 4 and 5 need the commit index).
@@ -205,6 +214,7 @@ pub fn parse_envelope(script_sig: &[u8]) -> Option<Envelope> {
     return None;
   }
   let redeem = pushes[pushes.len() - 1].clone();
+  let sig = pushes[pushes.len() - 2].clone();
   let env = &pushes[..pushes.len() - 2];
   if env[0] != MARKER {
     return None;
@@ -216,7 +226,7 @@ pub fn parse_envelope(script_sig: &[u8]) -> Option<Envelope> {
   if !redeem_binds(&redeem, env) {
     return None;
   }
-  Some(Envelope { op: op.to_string(), chunks: env[2..].to_vec(), redeem })
+  Some(Envelope { op: op.to_string(), chunks: env[2..].to_vec(), redeem, sig })
 }
 
 // ---------------------------------------------------------------------------
@@ -787,35 +797,59 @@ pub fn transfer(inputs: &BTreeMap<usize, Vec<Held>>, outs: &[TxOut], op: Option<
 // ---------------------------------------------------------------------------
 // Dynamic state (§12.1)
 
-fn apply_set(cur: &mut Vec<(String, Value)>, upd: &Value, top: bool) {
+type Fold = indexmap::IndexMap<String, FoldVal>;
+
+/// A value during the fold. Maps are insertion-ordered hash maps, so a set or delete costs O(1)
+/// per key (TDE_UPGRADE 8); the result and its key order equal the list version's.
+enum FoldVal {
+  Map(Fold),
+  Other(Value),
+}
+
+impl FoldVal {
+  fn of(v: &Value) -> FoldVal {
+    match v {
+      Value::Map(m) => FoldVal::Map(m.iter().map(|(k, v)| (k.clone(), FoldVal::of(v))).collect()),
+      other => FoldVal::Other(other.clone()),
+    }
+  }
+  fn into_value(self) -> Value {
+    match self {
+      FoldVal::Map(m) => Value::Map(m.into_iter().map(|(k, v)| (k, v.into_value())).collect()),
+      FoldVal::Other(v) => v,
+    }
+  }
+}
+
+fn apply_set(cur: &mut Fold, upd: &Value, top: bool) {
   let Value::Map(upd) = upd else { return };
   for (k, v) in upd {
     if k == "$a" || (top && k == "args") {
       continue;
     }
-    match cur.iter_mut().find(|(x, _)| x == k) {
-      None => cur.push((k.clone(), v.clone())),
-      Some((_, c)) => {
-        if c.falsy() || !c.is_map() {
-          *c = v.clone();
-        } else if let Value::Map(inner) = c {
-          apply_set(inner, v, false);
-        }
+    match cur.get_mut(k) {
+      None => {
+        cur.insert(k.clone(), FoldVal::of(v));
       }
+      Some(c) => match c {
+        // an empty map is falsy and gets replaced, as in the list fold
+        FoldVal::Map(inner) if !inner.is_empty() => apply_set(inner, v, false),
+        _ => *c = FoldVal::of(v),
+      },
     }
   }
 }
 
-fn apply_delete(cur: &mut Vec<(String, Value)>, upd: &Value, top: bool) {
+fn apply_delete(cur: &mut Fold, upd: &Value, top: bool) {
   let Value::Map(upd) = upd else { return };
   for (k, v) in upd {
     if k == "$a" || (top && k == "args") {
       continue;
     }
     if *v == Value::Bool(true) {
-      cur.retain(|(x, _)| x != k);
+      cur.shift_remove(k);
     } else if v.is_map()
-      && let Some((_, Value::Map(inner))) = cur.iter_mut().find(|(x, _)| x == k)
+      && let Some(FoldVal::Map(inner)) = cur.get_mut(k)
     {
       apply_delete(inner, v, false);
     }
@@ -824,12 +858,59 @@ fn apply_delete(cur: &mut Vec<(String, Value)>, upd: &Value, top: bool) {
 
 /// The latest state from updates in chain order, oldest first.
 pub fn fold_state<'a>(updates: impl IntoIterator<Item = &'a Value>) -> Value {
-  let mut state: Vec<(String, Value)> = Vec::new();
+  let mut state = Fold::new();
   for u in updates {
     if u.get("$a").and_then(Value::int) == Some(1) {
       apply_delete(&mut state, u, true);
     } else {
       apply_set(&mut state, u, true);
+    }
+  }
+  FoldVal::Map(state).into_value()
+}
+
+/// The 1.0 list fold, kept as a test oracle for the map fold.
+#[cfg(test)]
+pub fn fold_state_list<'a>(updates: impl IntoIterator<Item = &'a Value>) -> Value {
+  fn set(cur: &mut Vec<(String, Value)>, upd: &Value, top: bool) {
+    let Value::Map(upd) = upd else { return };
+    for (k, v) in upd {
+      if k == "$a" || (top && k == "args") {
+        continue;
+      }
+      match cur.iter_mut().find(|(x, _)| x == k) {
+        None => cur.push((k.clone(), v.clone())),
+        Some((_, c)) => {
+          if c.falsy() || !c.is_map() {
+            *c = v.clone();
+          } else if let Value::Map(inner) = c {
+            set(inner, v, false);
+          }
+        }
+      }
+    }
+  }
+  fn del(cur: &mut Vec<(String, Value)>, upd: &Value, top: bool) {
+    let Value::Map(upd) = upd else { return };
+    for (k, v) in upd {
+      if k == "$a" || (top && k == "args") {
+        continue;
+      }
+      if *v == Value::Bool(true) {
+        cur.retain(|(x, _)| x != k);
+      } else if v.is_map()
+        && let Some((_, Value::Map(inner))) = cur.iter_mut().find(|(x, _)| x == k)
+      {
+        del(inner, v, false);
+      }
+    }
+  }
+  let mut state: Vec<(String, Value)> = Vec::new();
+  for u in updates {
+    if u.get("$a").and_then(Value::int) == Some(1) {
+      del(&mut state, u, true);
+    } else {
+      set(&mut state, u, true);
     }
   }
   Value::Map(state)
