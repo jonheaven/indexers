@@ -284,7 +284,7 @@ impl Replay {
             if offset != 0 {
               continue;
             }
-            let applied = apply_drc20_new_action_with_undo(&self.t.token, &self.t.balance, &self.t.transferable, &out.address, &id, action, Some(&mut undo))?;
+            let applied = apply_drc20_new_action_with_undo(&self.t.token, &self.t.balance, &self.t.transferable, &out.address, &id, action, height, Some(&mut undo))?;
             let Some(applied) = applied else { continue };
             self.created += 1;
             let (tick, kind, amount, from, to) = match &applied {

@@ -1716,6 +1716,7 @@ fn index_block(
                 &rec.address,
                 &rec.id,
                 action,
+                height,
                 Some(&mut *undo),
               )?;
               if let Some(applied) = applied {
@@ -2017,6 +2018,7 @@ fn apply_drc20_new_action(
     address,
     inscription_id,
     action,
+    EXTENDED_TICK_ACTIVATION_HEIGHT,
     None,
   )
   .map(|_| ())
@@ -2061,9 +2063,16 @@ fn apply_drc20_new_action_with_undo(
   address: &str,
   inscription_id: &str,
   action: Drc20Action,
+  height: u64,
   mut undo: Option<&mut UndoRecorder>,
 ) -> Result<Option<Drc20Applied>> {
   if address.is_empty() {
+    return Ok(None);
+  }
+  let named = match &action {
+    Drc20Action::Deploy { tick, .. } | Drc20Action::Mint { tick, .. } | Drc20Action::TransferInscribe { tick, .. } => tick,
+  };
+  if !drc20_tick_active_at(named, height) {
     return Ok(None);
   }
 
@@ -2340,10 +2349,24 @@ fn process_drc20_transfer_move_with_undo(
 }
 
 /// Shortest and longest DRC-20 tick, in UTF-8 bytes (as named, before case
-/// folding). 1 to 6 bytes from the first inscription height (rules v4); until
-/// v4 ticks were exactly four bytes.
+/// folding). 4-byte ticks from the first inscription height; 1, 2, 3, 5 and 6
+/// byte ticks only from EXTENDED_TICK_ACTIVATION_HEIGHT.
 pub const DRC20_TICK_MIN_BYTES: usize = 1;
 pub const DRC20_TICK_MAX_BYTES: usize = 6;
+
+/// Dogecoin mainnet height from which DRC-20 ticks of 1, 2, 3, 5 and 6 UTF-8
+/// bytes are valid. 4-byte ticks are valid from the first inscription height
+/// (4,600,000); a deploy, mint or transfer naming a tick of any other length
+/// inscribed below this height is invalid and ignored.
+pub const EXTENDED_TICK_ACTIVATION_HEIGHT: u64 = 6_495_900;
+/// The one tick length valid before EXTENDED_TICK_ACTIVATION_HEIGHT.
+pub const DRC20_LEGACY_TICK_BYTES: usize = 4;
+
+/// Whether an operation naming this tick (as inscribed, before case folding)
+/// may apply in a block at this height.
+pub fn drc20_tick_active_at(tick: &str, height: u64) -> bool {
+  tick.as_bytes().len() == DRC20_LEGACY_TICK_BYTES || height >= EXTENDED_TICK_ACTIVATION_HEIGHT
+}
 
 /// The tick a DRC-20 operation names, as stored. Ticks are 1 to 6 UTF-8
 /// bytes and may not contain '|', which separates the parts of the keys they
@@ -4553,6 +4576,86 @@ mod tests {
     assert!(canonical_tick("dog|").is_err());
   }
 
+  fn drc20_op_at(
+    trees: (&store::Tree, &store::Tree, &store::Tree),
+    id: &str,
+    body: String,
+    height: u64,
+  ) -> Option<Drc20Applied> {
+    let action = parse_drc20_action("text/plain", body.as_bytes()).expect("parses");
+    apply_drc20_new_action_with_undo(trees.0, trees.1, trees.2, "DADDR1", id, action, height, None).unwrap()
+  }
+
+  fn drc20_ops(tick: &str) -> (String, String, String) {
+    (
+      format!(r#"{{"p":"drc-20","op":"deploy","tick":"{tick}","max":"1000","lim":"10"}}"#),
+      format!(r#"{{"p":"drc-20","op":"mint","tick":"{tick}","amt":"10"}}"#),
+      format!(r#"{{"p":"drc-20","op":"transfer","tick":"{tick}","amt":"5"}}"#),
+    )
+  }
+
+  #[test]
+  fn drc20_four_byte_ticks_valid_before_and_after_activation() {
+    for height in [4_600_000, EXTENDED_TICK_ACTIVATION_HEIGHT - 1, EXTENDED_TICK_ACTIVATION_HEIGHT, EXTENDED_TICK_ACTIVATION_HEIGHT + 1] {
+      let db = test_db();
+      let (t, b, x) = (db.open_tree("drc20_token_info").unwrap(), db.open_tree("drc20_balance").unwrap(), db.open_tree("drc20_transferable_by_id").unwrap());
+      let (deploy, mint, transfer) = drc20_ops("abcd");
+      assert!(drc20_op_at((&t, &b, &x), "d", deploy, height).is_some(), "4-byte deploy at {height}");
+      assert!(drc20_op_at((&t, &b, &x), "m", mint, height).is_some(), "4-byte mint at {height}");
+      assert!(drc20_op_at((&t, &b, &x), "x", transfer, height).is_some(), "4-byte transfer at {height}");
+      assert_eq!(get_balance(&b, "DADDR1", "ABCD").transferable, 5 * 10u128.pow(18));
+    }
+  }
+
+  #[test]
+  fn drc20_extended_ticks_invalid_before_activation_height() {
+    for tick in ["a", "ab", "abc", "abcde", "abcdef", "\u{1F415}ab"] {
+      for height in [4_600_000, EXTENDED_TICK_ACTIVATION_HEIGHT - 1] {
+        let db = test_db();
+        let (t, b, x) = (db.open_tree("drc20_token_info").unwrap(), db.open_tree("drc20_balance").unwrap(), db.open_tree("drc20_transferable_by_id").unwrap());
+        let (deploy, mint, transfer) = drc20_ops(tick);
+        assert!(drc20_op_at((&t, &b, &x), "d0", deploy.clone(), height).is_none(), "{tick} deploy at {height}");
+        assert!(t.get(token_key(&canonical_tick(tick).unwrap()).as_bytes()).unwrap().is_none());
+        // Deployed at activation: an earlier mint or transfer still does nothing.
+        assert!(drc20_op_at((&t, &b, &x), "d1", deploy, EXTENDED_TICK_ACTIVATION_HEIGHT).is_some());
+        assert!(drc20_op_at((&t, &b, &x), "m0", mint.clone(), height).is_none(), "{tick} mint at {height}");
+        assert!(drc20_op_at((&t, &b, &x), "m1", mint, EXTENDED_TICK_ACTIVATION_HEIGHT).is_some());
+        assert!(drc20_op_at((&t, &b, &x), "x0", transfer, height).is_none(), "{tick} transfer at {height}");
+        assert!(x.get(b"x0").unwrap().is_none(), "no open transfer to settle");
+        let bal = get_balance(&b, "DADDR1", &canonical_tick(tick).unwrap());
+        assert_eq!((bal.overall, bal.transferable), (10 * 10u128.pow(18), 0));
+      }
+    }
+  }
+
+  #[test]
+  fn drc20_extended_ticks_valid_from_activation_height() {
+    for tick in ["a", "ab", "abc", "abcde", "abcdef"] {
+      for height in [EXTENDED_TICK_ACTIVATION_HEIGHT, EXTENDED_TICK_ACTIVATION_HEIGHT + 1, 7_000_000] {
+        let db = test_db();
+        let (t, b, x) = (db.open_tree("drc20_token_info").unwrap(), db.open_tree("drc20_balance").unwrap(), db.open_tree("drc20_transferable_by_id").unwrap());
+        let (deploy, mint, transfer) = drc20_ops(tick);
+        assert!(drc20_op_at((&t, &b, &x), "d", deploy, height).is_some(), "{tick} deploy at {height}");
+        assert!(drc20_op_at((&t, &b, &x), "m", mint, height).is_some(), "{tick} mint at {height}");
+        assert!(drc20_op_at((&t, &b, &x), "x", transfer, height).is_some(), "{tick} transfer at {height}");
+        assert!(process_drc20_transfer_move(&b, &x, "x", "DADDR2").is_ok());
+        assert_eq!(get_balance(&b, "DADDR2", &canonical_tick(tick).unwrap()).overall, 5 * 10u128.pow(18));
+      }
+    }
+    // A 7-byte tick is never valid.
+    let db = test_db();
+    let (t, b, x) = (db.open_tree("drc20_token_info").unwrap(), db.open_tree("drc20_balance").unwrap(), db.open_tree("drc20_transferable_by_id").unwrap());
+    assert!(drc20_op_at((&t, &b, &x), "d", drc20_ops("abcdefg").0, EXTENDED_TICK_ACTIVATION_HEIGHT).is_none());
+  }
+
+  #[test]
+  fn drc20_tick_length_is_as_inscribed_not_case_folded() {
+    // "SU\u{130}" is 4 bytes as inscribed; its case-folded form is 5.
+    assert!(drc20_tick_active_at("SU\u{130}", EXTENDED_TICK_ACTIVATION_HEIGHT - 1));
+    assert!(!drc20_tick_active_at("sui\u{307}", EXTENDED_TICK_ACTIVATION_HEIGHT - 1));
+    assert!(drc20_tick_active_at("sui\u{307}", EXTENDED_TICK_ACTIVATION_HEIGHT));
+  }
+
   #[test]
   fn drc20_shortest_one_byte_ops_parse_and_apply() {
     let db = test_db();
@@ -5450,7 +5553,7 @@ mod tests {
         mint_limit: Some(lim.to_string()),
         decimals: None,
       };
-      apply_drc20_new_action_with_undo(&token_tree, &balance_tree, &transferable_tree, "DADDR1", id, action, None).unwrap()
+      apply_drc20_new_action_with_undo(&token_tree, &balance_tree, &transferable_tree, "DADDR1", id, action, EXTENDED_TICK_ACTIVATION_HEIGHT, None).unwrap()
     };
     assert!(deploy("first", "69696969696969696969", "696969696969").is_none(), "over the cap");
     assert!(deploy("second", "21000000", "1000").is_some(), "the first valid deploy wins");
@@ -5466,7 +5569,7 @@ mod tests {
     let balance_tree = db.open_tree("drc20_balance").unwrap();
     let transferable_tree = db.open_tree("drc20_transferable_by_id").unwrap();
     let act = |addr: &str, id: &str, action: Drc20Action| {
-      apply_drc20_new_action_with_undo(&token_tree, &balance_tree, &transferable_tree, addr, id, action, None).unwrap()
+      apply_drc20_new_action_with_undo(&token_tree, &balance_tree, &transferable_tree, addr, id, action, EXTENDED_TICK_ACTIVATION_HEIGHT, None).unwrap()
     };
     let deploy = |tick: &str| Drc20Action::Deploy {
       tick: tick.to_string(),

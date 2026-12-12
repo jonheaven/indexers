@@ -7,7 +7,7 @@ The indexers of DogeOrd, the Dogecoin indexer behind [The Doginals Explorer](htt
 | Indexer | What it records |
 |---|---|
 | Doginals inscriptions | Every inscription: where it is now, its content type and bytes, and its number in chain order, overall and per kind (text, JSON, images and so on). |
-| DRC-20 | Deploys, mints and transfers; balances per address; holders per token; activity per token. A transfer inscription carries tokens only until its first move; one spent as a fee returns them to the sender. Deploys over u64 whole tokens are invalid and tickers fold Unicode case, as in ord-dogecoin. |
+| DRC-20 | Deploys, mints and transfers; balances per address; holders per token; activity per token. A transfer inscription carries tokens only until its first move; one spent as a fee returns them to the sender. Deploys over u64 whole tokens are invalid and tickers fold Unicode case, as in ord-dogecoin. Ticks of 4 UTF-8 bytes are valid from block 4,600,000; ticks of 1, 2, 3, 5 and 6 bytes (no '|') only from block 6,495,900, and any such deploy, mint or transfer inscribed earlier is ignored. The length is counted as inscribed, before case folding. |
 | Dunes | Etchings, mints and transfers under the reference rules (a port of wonky-ord's updater and dunestone parser, with Dogecoin's constants: first Dune at block 5,084,000). Balances and UTXOs per address, holders and holder counts per dune, activity per dune. |
 | TAP | Deployments, holders and activity, copied from Trac Systems' own Dogecoin TAP index through a local [tap-reader](https://github.com/Trac-Systems/tap-reader). Without a reader running it waits. |
 | Dogemaps | `N.dogemap` claims, first come first served. |
