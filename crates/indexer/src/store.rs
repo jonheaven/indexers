@@ -109,6 +109,11 @@ const KNOWN_TREES: &[&str] = &[
   "token_activity",
   // (height, position in block) -> new inscription, see indexer::seq_key
   "inscription_seq",
+  // id -> ord tags after the body (parents, metadata, metaprotocol, content
+  // encoding, properties), only for inscriptions that have any
+  "inscription_fields",
+  // `parent|height|position` -> child id: children whose reveal spent the parent
+  "inscription_children",
   // inscription number -> id, and per content kind: kind byte + kind number -> id
   "inscription_number",
   "inscription_kind_number",

@@ -534,12 +534,16 @@ struct RpcTx {
   vout: Vec<RpcVout>,
 }
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Deserialize, Clone, Default)]
 struct RpcVin {
   txid: Option<String>,
   vout: Option<u32>,
   #[serde(rename = "scriptSig")]
   script_sig: Option<RpcScriptSig>,
+  /// A coinbase input's script, hex. The node gives it here instead of
+  /// `scriptSig`; ord-dogecoin reads it as input 0's scriptSig like any other.
+  #[serde(default)]
+  coinbase: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -614,6 +618,64 @@ struct ParsedInscriptionData {
   body: Vec<u8>,
   delegate: Option<String>,
   inscription_txid: String,
+  tags: EnvelopeTags,
+}
+
+/// The ord fields after the body of a Doginals envelope, other than the
+/// delegate (kept in its own place as before). See `parse_trailing_fields`.
+///
+/// None of them changes whether a reveal is an inscription, its number, its
+/// content type or its body: ord-dogecoin does not read them, so the numbering
+/// stays its numbering. They are what modern ord gives an inscription on top:
+/// provenance (parents), metadata, a metaprotocol, a content encoding and
+/// gallery properties.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EnvelopeTags {
+  /// Tag 3, in order, every well-formed one (repeats included). Whether each
+  /// is a real parent is decided by the reveal transaction, not here.
+  pub parents: Vec<String>,
+  /// Tag 5, its chunks joined (ord: CBOR).
+  pub metadata: Option<Vec<u8>>,
+  /// Tag 7, the first one.
+  pub metaprotocol: Option<Vec<u8>>,
+  /// Tag 9, the first one (for example `br` or `gzip`).
+  pub content_encoding: Option<Vec<u8>>,
+  /// Tag 17, its chunks joined (ord: CBOR, a gallery's item list).
+  pub properties: Option<Vec<u8>>,
+  /// Tag 19, the first one: how `properties` is compressed, if it is.
+  pub property_encoding: Option<Vec<u8>>,
+}
+
+/// What an inscription's envelope carried beyond type, body and delegate,
+/// once the reveal transaction has been read. Kept in the `inscription_fields`
+/// tree, keyed by inscription id, only for inscriptions that have any of it,
+/// so the records already stored keep their layout.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InscriptionFields {
+  /// Parents the reveal transaction spends (ord's rule for a child): their
+  /// inscriptions are in its inputs. In envelope order, each once.
+  pub parents: Vec<String>,
+  /// Parents the envelope names but the reveal does not spend. ord makes no
+  /// child link for these; they are kept only so the claim can be shown.
+  pub unproven_parents: Vec<String>,
+  pub metaprotocol: Option<String>,
+  pub content_encoding: Option<String>,
+  pub property_encoding: Option<String>,
+  /// The metadata and properties bytes. Always kept: the tags have to fit in
+  /// the scriptSig that completes the envelope, so they are small.
+  pub metadata: Option<Vec<u8>>,
+  pub properties: Option<Vec<u8>>,
+}
+
+impl InscriptionFields {
+  pub fn is_empty(&self) -> bool {
+    *self == Self::default()
+  }
+
+  /// ord shows an inscription with properties as a gallery.
+  pub fn is_gallery(&self) -> bool {
+    self.properties.is_some()
+  }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -769,6 +831,10 @@ pub async fn run_indexer(
   let drc20_deploy = db.open_tree("drc20_deploy")?;
   let token_activity = db.open_tree("token_activity")?;
   let inscription_seq = db.open_tree("inscription_seq")?;
+  // ord tags beyond type/body/delegate (parents, metadata, metaprotocol,
+  // content encoding, properties), and parent -> children in chain order.
+  let inscription_fields = db.open_tree("inscription_fields")?;
+  let inscription_children = db.open_tree("inscription_children")?;
   let undo_by_height = db.open_tree("undo_by_height")?;
 
   state.set_db_path(db_path.clone()).await;
@@ -1068,6 +1134,8 @@ pub async fn run_indexer(
       &drc20_deploy,
       &token_activity,
       &inscription_seq,
+      &inscription_fields,
+      &inscription_children,
       next_height,
       block.time.unwrap_or(0),
       &mut undo,
@@ -1391,10 +1459,22 @@ fn index_block(
   drc20_deploy: &store::Tree,
   token_activity: &store::Tree,
   inscription_seq: &store::Tree,
+  inscription_fields: &store::Tree,
+  inscription_children: &store::Tree,
   height: u64,
   block_time: u64,
   undo: &mut UndoRecorder,
 ) -> Result<()> {
+  let hook_trees = RevealHookTrees {
+    drc20_token_info,
+    drc20_balance,
+    drc20_transferable_by_id,
+    drc20_deploy,
+    token_activity,
+    dogemap_by_number,
+    dogemap_by_inscription,
+    dogemap_by_address,
+  };
   let dune_index = if height >= config.first_dune_height && dune_replay::dunes_rebuilt_cached(config)? {
     Some(open_db(&config.db_path())?.open_tree("dune_index")?)
   } else {
@@ -1592,43 +1672,27 @@ fn index_block(
     if let Some(parsed) = parsed_inscription.as_ref() {
       if carried.iter().all(|c| c.absolute_offset != 0) {
         let inscription_id = format!("{}i0", parsed.inscription_txid);
+        // A reveal whose outputs are worth nothing sends its first sat to the
+        // fees. ord-dogecoin numbers it in the coinbase pass, after the
+        // block's other inscriptions (see `insc_index::COINBASE_PASS`).
+        let to_fees = prep.outs.iter().all(|o| o.satoshis == 0);
+        record_new_inscription(
+          config,
+          &NewInscriptionTrees { inscriptions_by_id, inscription_content, inscription_seq, inscription_fields, inscription_children },
+          parsed,
+          &inscription_id,
+          &carried,
+          height,
+          insc_index::seq_position(tx_index as u32, to_fees),
+          block_time,
+          undo,
+        )?;
         carried.push(CarriedInscription {
-          id: inscription_id.clone(),
+          id: inscription_id,
           absolute_offset: 0,
           content_type: parsed.content_type.clone(),
           delegate: parsed.delegate.clone(),
         });
-
-        if config.content_store == "full" {
-          let content = InscriptionContentRecord {
-            content_type: parsed.content_type.clone(),
-            body: parsed.body.clone(),
-            delegate: parsed.delegate.clone(),
-          };
-          let serialized = bincode::serialize(&content)?;
-          BYTES_CONTENT.fetch_add(serialized.len() as u64, AtomicOrdering::Relaxed);
-          undo.insert(
-            "inscription_content",
-            inscription_content,
-            inscription_id.as_bytes(),
-            serialized,
-          )?;
-        }
-
-        // Chain order, for numbering. The key is this block's height and this
-        // transaction's place in it, so nothing can be there already.
-        let kinds = insc_index::kinds_for_new(
-          inscriptions_by_id,
-          &parsed.content_type,
-          &parsed.body,
-          parsed.delegate.as_deref(),
-        )?;
-        undo.insert_new(
-          "inscription_seq",
-          inscription_seq,
-          &insc_index::seq_key(height, tx_index as u32),
-          insc_index::seq_value(&inscription_id, kinds, block_time)?,
-        )?;
       }
     }
 
@@ -1705,65 +1769,7 @@ fn index_block(
             && new_inscription_id.as_deref() == Some(rec.id.as_str())
             && rec.offset == 0
           {
-            if let Some(action) = parse_drc20_action(&rec.content_type, &parsed.body) {
-              let applied = apply_drc20_new_action_with_undo(
-                drc20_token_info,
-                drc20_balance,
-                drc20_transferable_by_id,
-                &rec.address,
-                &rec.id,
-                action,
-                Some(&mut *undo),
-              )?;
-              if let Some(applied) = applied {
-                let (tick, kind, amount, from, to) = match &applied {
-                  Drc20Applied::Deploy { tick, supply } => (tick, "deploy", *supply, String::new(), rec.address.clone()),
-                  Drc20Applied::Mint { tick, amount } => (tick, "mint", *amount, String::new(), rec.address.clone()),
-                  Drc20Applied::Inscribe { tick, amount } => (tick, "inscribe-transfer", *amount, rec.address.clone(), String::new()),
-                };
-                if let Drc20Applied::Deploy { .. } = applied {
-                  let deploy = Drc20Deploy {
-                    inscription_id: rec.id.clone(),
-                    txid: tx.txid.clone(),
-                    deployer: rec.address.clone(),
-                    height,
-                    time: block_time,
-                  };
-                  undo.insert("drc20_deploy", drc20_deploy, tick.as_bytes(), bincode::serialize(&deploy)?)?;
-                }
-                let event = ActivityEvent {
-                  kind: kind.to_string(),
-                  amount: amount.to_string(),
-                  from,
-                  to,
-                  inscription_id: rec.id.clone(),
-                  txid: tx.txid.clone(),
-                  height,
-                  time: block_time,
-                };
-                record_activity(token_activity, undo, &drc20_scope(tick), tx_index, &format!("{}|{kind}", rec.id), &event)?;
-              }
-            }
-
-            // Dogemap claim. Same position as the DRC-20 hook: a newly created
-            // inscription sitting at offset 0 of this output.
-            if let Some(number) = parse_dogemap_number(&parsed.body) {
-              let claimed = apply_dogemap_claim_with_undo(
-                dogemap_by_number,
-                dogemap_by_inscription,
-                dogemap_by_address,
-                number,
-                &rec.id,
-                &tx.txid,
-                &rec.address,
-                height,
-                block_time,
-                undo,
-              )?;
-              if claimed {
-                debug!("dogemap {} claimed by {} at height {}", number, rec.id, height);
-              }
-            }
+            apply_reveal_hooks(&hook_trees, &parsed.body, &rec, &tx.txid, height, block_time, tx_index, undo)?;
           }
 
           if rec.id != format!("{}i0", tx.txid) {
@@ -1869,6 +1875,260 @@ fn index_block(
     PHASE_OUTPUTS_NS.fetch_add(outputs_start.elapsed().as_nanos() as u64, AtomicOrdering::Relaxed);
   }
 
+  // ord-dogecoin's coinbase pass. It processes the coinbase after the block's
+  // other transactions and reads its input like any input 0, so a coinbase
+  // whose script opens an envelope reveals an inscription (`<coinbase txid>i0`)
+  // numbered after every other inscription of the block. Block 6,582,895
+  // (0x64726f) is the first whose BIP34 height push spells `ord`, so from
+  // there a miner can make a coinbase an inscription. The coinbase spends no
+  // chain (it has no previous txid), but it can start one, keyed by its own
+  // txid, that a later spend of its outputs continues.
+  //
+  // Nothing in this block can spend the coinbase's outputs, so writing to them
+  // after the loop changes nothing the loop read.
+  if let Some(coinbase) = txs.first()
+    && let Some(script) = decode_coinbase_script(coinbase)
+    && let Some(parsed) = process_inscription_candidate(coinbase, Some(&script), partial_inscription_chain, undo)?
+  {
+    let inscription_id = format!("{}i0", parsed.inscription_txid);
+    record_new_inscription(
+      config,
+      &NewInscriptionTrees { inscriptions_by_id, inscription_content, inscription_seq, inscription_fields, inscription_children },
+      &parsed,
+      &inscription_id,
+      &[],
+      height,
+      insc_index::seq_position(0, true),
+      block_time,
+      undo,
+    )?;
+    // It sits on the coinbase's first sat, the subsidy's first: the first
+    // output worth anything holds it at offset 0.
+    let landed = prepared[0].outs.iter().zip(&coinbase.vout).find(|(o, _)| o.satoshis > 0);
+    let rec = match landed {
+      Some((out, vout)) => InscriptionRecord {
+        id: inscription_id.clone(),
+        txid: coinbase.txid.clone(),
+        vout: vout.n,
+        offset: 0,
+        satoshis: out.satoshis,
+        content_type: parsed.content_type.clone(),
+        address: out.address.clone(),
+        delegate: parsed.delegate.clone(),
+      },
+      None => InscriptionRecord {
+        id: inscription_id.clone(),
+        txid: coinbase.txid.clone(),
+        vout: u32::MAX,
+        offset: 0,
+        satoshis: 0,
+        content_type: parsed.content_type.clone(),
+        address: String::new(),
+        delegate: parsed.delegate.clone(),
+      },
+    };
+    undo.insert("inscriptions_by_id", inscriptions_by_id, rec.id.as_bytes(), bincode::serialize(&rec)?)?;
+    if let Some((out, _)) = landed {
+      let mut list: Vec<(u64, String)> = match inscriptions_by_outpoint.get(out.outpoint.as_bytes())? {
+        Some(raw) => bincode::deserialize(raw.as_ref()).context("decode inscriptions_by_outpoint")?,
+        None => Vec::new(),
+      };
+      list.insert(0, (0, rec.id.clone()));
+      undo.insert("inscriptions_by_outpoint", inscriptions_by_outpoint, out.outpoint.as_bytes(), bincode::serialize(&list)?)?;
+      if !rec.address.is_empty() {
+        let addr_insc_key = format!("{}|{}", rec.address, rec.id);
+        undo.insert("inscriptions_by_address", inscriptions_by_address, addr_insc_key.as_bytes(), Vec::<u8>::new())?;
+      }
+      apply_reveal_hooks(&hook_trees, &parsed.body, &rec, &coinbase.txid, height, block_time, 0, undo)?;
+    }
+  }
+
+  Ok(())
+}
+
+/// The trees a newly made inscription's own rows go in.
+struct NewInscriptionTrees<'a> {
+  inscriptions_by_id: &'a store::Tree,
+  inscription_content: &'a store::Tree,
+  inscription_seq: &'a store::Tree,
+  inscription_fields: &'a store::Tree,
+  inscription_children: &'a store::Tree,
+}
+
+/// Key of a child under its parent in `inscription_children`: the child's
+/// place in chain order, so a parent's children list in the order they were
+/// made (as ord lists them). The value is the child's id.
+pub(crate) fn child_key(parent: &str, height: u64, position: u32) -> String {
+  format!("{parent}|{height:010}|{position:010}")
+}
+
+/// Writes what a new inscription is, apart from where it sits: its content,
+/// its place in chain order (`position`, see `insc_index::seq_position`) and,
+/// if its envelope has any, its ord tags with its provenance.
+///
+/// `spent` is what the reveal transaction's inputs carry. ord makes a child of
+/// a parent only when the reveal spends the parent: holding it is the proof.
+/// A parent the envelope names but the reveal does not spend is kept as an
+/// unproven claim and makes no child link.
+#[allow(clippy::too_many_arguments)]
+fn record_new_inscription(
+  config: &Config,
+  t: &NewInscriptionTrees<'_>,
+  parsed: &ParsedInscriptionData,
+  inscription_id: &str,
+  spent: &[CarriedInscription],
+  height: u64,
+  position: u32,
+  block_time: u64,
+  undo: &mut UndoRecorder,
+) -> Result<()> {
+  if config.content_store == "full" {
+    let content = InscriptionContentRecord {
+      content_type: parsed.content_type.clone(),
+      body: parsed.body.clone(),
+      delegate: parsed.delegate.clone(),
+    };
+    let serialized = bincode::serialize(&content)?;
+    BYTES_CONTENT.fetch_add(serialized.len() as u64, AtomicOrdering::Relaxed);
+    undo.insert("inscription_content", t.inscription_content, inscription_id.as_bytes(), serialized)?;
+  }
+
+  // Chain order, for numbering. The key is this block's height and this
+  // transaction's place in it, so nothing can be there already.
+  let kinds = insc_index::kinds_for_new(t.inscriptions_by_id, &parsed.content_type, &parsed.body, parsed.delegate.as_deref())?;
+  undo.insert_new(
+    "inscription_seq",
+    t.inscription_seq,
+    &insc_index::seq_key(height, position),
+    insc_index::seq_value(inscription_id, kinds, block_time)?,
+  )?;
+
+  let fields = inscription_fields_of(&parsed.tags, inscription_id, spent);
+  if fields.is_empty() {
+    return Ok(());
+  }
+  for parent in &fields.parents {
+    undo.insert_new(
+      "inscription_children",
+      t.inscription_children,
+      child_key(parent, height, position).as_bytes(),
+      inscription_id.as_bytes().to_vec(),
+    )?;
+  }
+  undo.insert("inscription_fields", t.inscription_fields, inscription_id.as_bytes(), bincode::serialize(&fields)?)?;
+  Ok(())
+}
+
+/// The stored fields of a new inscription: its tags, with each named parent
+/// sorted into proven (the reveal spends it) or unproven, each once, never
+/// the inscription itself.
+fn inscription_fields_of(tags: &EnvelopeTags, inscription_id: &str, spent: &[CarriedInscription]) -> InscriptionFields {
+  let lossy = |b: &Option<Vec<u8>>| b.as_deref().map(|v| String::from_utf8_lossy(v).into_owned());
+  let mut fields = InscriptionFields {
+    metaprotocol: lossy(&tags.metaprotocol),
+    content_encoding: lossy(&tags.content_encoding),
+    property_encoding: lossy(&tags.property_encoding),
+    metadata: tags.metadata.clone(),
+    properties: tags.properties.clone(),
+    ..Default::default()
+  };
+  for parent in &tags.parents {
+    if parent == inscription_id || fields.parents.contains(parent) || fields.unproven_parents.contains(parent) {
+      continue;
+    }
+    if spent.iter().any(|c| &c.id == parent) {
+      fields.parents.push(parent.clone());
+    } else {
+      fields.unproven_parents.push(parent.clone());
+    }
+  }
+  fields
+}
+
+/// The trees the protocol hooks of a new inscription write.
+struct RevealHookTrees<'a> {
+  drc20_token_info: &'a store::Tree,
+  drc20_balance: &'a store::Tree,
+  drc20_transferable_by_id: &'a store::Tree,
+  drc20_deploy: &'a store::Tree,
+  token_activity: &'a store::Tree,
+  dogemap_by_number: &'a store::Tree,
+  dogemap_by_inscription: &'a store::Tree,
+  dogemap_by_address: &'a store::Tree,
+}
+
+/// DRC-20 and dogemap for a newly made inscription that landed at offset 0 of
+/// an output (`rec` is where it landed).
+#[allow(clippy::too_many_arguments)]
+fn apply_reveal_hooks(
+  t: &RevealHookTrees<'_>,
+  body: &[u8],
+  rec: &InscriptionRecord,
+  txid: &str,
+  height: u64,
+  block_time: u64,
+  tx_index: usize,
+  undo: &mut UndoRecorder,
+) -> Result<()> {
+  if let Some(action) = parse_drc20_action(&rec.content_type, body) {
+    let applied = apply_drc20_new_action_with_undo(
+      t.drc20_token_info,
+      t.drc20_balance,
+      t.drc20_transferable_by_id,
+      &rec.address,
+      &rec.id,
+      action,
+      Some(&mut *undo),
+    )?;
+    if let Some(applied) = applied {
+      let (tick, kind, amount, from, to) = match &applied {
+        Drc20Applied::Deploy { tick, supply } => (tick, "deploy", *supply, String::new(), rec.address.clone()),
+        Drc20Applied::Mint { tick, amount } => (tick, "mint", *amount, String::new(), rec.address.clone()),
+        Drc20Applied::Inscribe { tick, amount } => (tick, "inscribe-transfer", *amount, rec.address.clone(), String::new()),
+      };
+      if let Drc20Applied::Deploy { .. } = applied {
+        let deploy = Drc20Deploy {
+          inscription_id: rec.id.clone(),
+          txid: txid.to_string(),
+          deployer: rec.address.clone(),
+          height,
+          time: block_time,
+        };
+        undo.insert("drc20_deploy", t.drc20_deploy, tick.as_bytes(), bincode::serialize(&deploy)?)?;
+      }
+      let event = ActivityEvent {
+        kind: kind.to_string(),
+        amount: amount.to_string(),
+        from,
+        to,
+        inscription_id: rec.id.clone(),
+        txid: txid.to_string(),
+        height,
+        time: block_time,
+      };
+      record_activity(t.token_activity, undo, &drc20_scope(tick), tx_index, &format!("{}|{kind}", rec.id), &event)?;
+    }
+  }
+
+  // Dogemap claim. Same position as the DRC-20 hook: a newly created
+  // inscription sitting at offset 0 of this output.
+  if let Some(number) = parse_dogemap_number(body) {
+    let claimed = apply_dogemap_claim_with_undo(
+      t.dogemap_by_number,
+      t.dogemap_by_inscription,
+      t.dogemap_by_address,
+      number,
+      &rec.id,
+      txid,
+      &rec.address,
+      height,
+      block_time,
+      undo,
+    )?;
+    if claimed {
+      debug!("dogemap {} claimed by {} at height {}", number, rec.id, height);
+    }
+  }
   Ok(())
 }
 
@@ -2419,16 +2679,33 @@ fn decode_script_sig_bytes(tx: &RpcTx) -> Option<Vec<u8>> {
   hex::decode(script_hex).ok()
 }
 
+/// The script of a coinbase's input, if `tx` is a coinbase.
+fn decode_coinbase_script(tx: &RpcTx) -> Option<Vec<u8>> {
+  let vin0 = tx.vin.first()?;
+  if vin0.txid.is_some() {
+    return None;
+  }
+  hex::decode(vin0.coinbase.as_deref()?).ok()
+}
+
 #[derive(Debug)]
 enum InscriptionParseOutcome {
   None,
   Partial,
-  /// content_type, body, optional delegate inscription id.
-  Complete(String, Vec<u8>, Option<String>),
+  /// content_type, body, optional delegate inscription id, the other tags.
+  Complete(String, Vec<u8>, Option<String>, EnvelopeTags),
 }
 
-/// Tag 11 in the ordinals field map: the inscription this one delegates to.
+/// Tags in the ordinals field map that are read after the body. Pointer (2)
+/// is not: ord-dogecoin always reveals on the first sat of input 0.
+const TAG_PARENT: u8 = 3;
+const TAG_METADATA: u8 = 5;
+const TAG_METAPROTOCOL: u8 = 7;
+const TAG_CONTENT_ENCODING: u8 = 9;
+/// Tag 11: the inscription this one delegates to.
 const TAG_DELEGATE: u8 = 11;
+const TAG_PROPERTIES: u8 = 17;
+const TAG_PROPERTY_ENCODING: u8 = 19;
 
 /// Decode a binary inscription id field (delegate/parent) into the display
 /// form `txid iN`.
@@ -2463,11 +2740,19 @@ fn decode_inscription_id_field(value: &[u8]) -> Option<String> {
   Some(format!("{txid}i{index}"))
 }
 
-/// After the body is complete, remaining single-byte-key push pairs are tags.
-/// Only tag 11 (delegate) is consumed today; unknown tags are ignored so new
-/// fields do not break parsing.
-fn parse_trailing_fields(push_datas: &[Vec<u8>], start: usize) -> Option<String> {
+/// After the body is complete, remaining single-byte-key push pairs are tags,
+/// read as modern ord reads them: the first value of a single tag wins,
+/// metadata (5) and properties (17) are chunked and joined, parent (3) may
+/// repeat. Unknown tags are skipped so a newer field does not hide a known
+/// one; reading stops at the first push that is not a 1-byte key.
+fn parse_trailing_fields(push_datas: &[Vec<u8>], start: usize) -> (Option<String>, EnvelopeTags) {
   let mut delegate: Option<String> = None;
+  let mut tags = EnvelopeTags::default();
+  let first = |slot: &mut Option<Vec<u8>>, value: &[u8]| {
+    if slot.is_none() {
+      *slot = Some(value.to_vec());
+    }
+  };
   let mut i = start;
   while i + 1 < push_datas.len() {
     let key = &push_datas[i];
@@ -2475,16 +2760,25 @@ fn parse_trailing_fields(push_datas: &[Vec<u8>], start: usize) -> Option<String>
       break;
     }
     let value = &push_datas[i + 1];
-    if key[0] == TAG_DELEGATE {
+    match key[0] {
       // First delegate wins; later ones are ignored (same as take() on a map
       // that keeps the first value for a non-chunked tag).
-      if delegate.is_none() {
-        delegate = decode_inscription_id_field(value);
+      TAG_DELEGATE => {
+        if delegate.is_none() {
+          delegate = decode_inscription_id_field(value);
+        }
       }
+      TAG_PARENT => tags.parents.extend(decode_inscription_id_field(value)),
+      TAG_METADATA => tags.metadata.get_or_insert_with(Vec::new).extend_from_slice(value),
+      TAG_METAPROTOCOL => first(&mut tags.metaprotocol, value),
+      TAG_CONTENT_ENCODING => first(&mut tags.content_encoding, value),
+      TAG_PROPERTIES => tags.properties.get_or_insert_with(Vec::new).extend_from_slice(value),
+      TAG_PROPERTY_ENCODING => first(&mut tags.property_encoding, value),
+      _ => {}
     }
     i += 2;
   }
-  delegate
+  (delegate, tags)
 }
 
 /// `script_sig` is the pre-decoded scriptSig from `prepare_block`; that hex
@@ -2528,12 +2822,13 @@ fn process_inscription_candidate(
     undo.remove("partial_inscription_chain", partial_inscription_chain, prev.as_bytes())?;
   }
   match outcome {
-    InscriptionParseOutcome::Complete(content_type, body, delegate) => {
+    InscriptionParseOutcome::Complete(content_type, body, delegate, tags) => {
       Ok(Some(ParsedInscriptionData {
         content_type,
         body,
         delegate,
         inscription_txid: chain.start_txid,
+        tags,
       }))
     }
     InscriptionParseOutcome::Partial => {
@@ -2568,7 +2863,17 @@ pub fn parse_reveal_scripts(scripts: &[Vec<u8>]) -> RevealParse {
   match parse_inscription_outcome(scripts) {
     InscriptionParseOutcome::None => RevealParse::None,
     InscriptionParseOutcome::Partial => RevealParse::Partial,
-    InscriptionParseOutcome::Complete(content_type, body, delegate) => RevealParse::Complete { content_type, body, delegate },
+    InscriptionParseOutcome::Complete(content_type, body, delegate, _) => RevealParse::Complete { content_type, body, delegate },
+  }
+}
+
+/// The ord tags of a complete reveal chain (parents as named, not yet checked
+/// against the reveal's inputs), or None if the scripts make no inscription.
+/// Separate from [`parse_reveal_scripts`] so its callers need no change.
+pub fn parse_reveal_tags(scripts: &[Vec<u8>]) -> Option<EnvelopeTags> {
+  match parse_inscription_outcome(scripts) {
+    InscriptionParseOutcome::Complete(_, _, _, tags) => Some(tags),
+    _ => None,
   }
 }
 
@@ -2646,8 +2951,8 @@ pub(crate) fn parse_inscription_outcome_with(scripts: &[Vec<u8>], decode: fn(&[u
     }
 
     if npieces == 0 {
-      let delegate = parse_trailing_fields(&push_datas, idx);
-      return InscriptionParseOutcome::Complete(content_type, body, delegate);
+      let (delegate, tags) = parse_trailing_fields(&push_datas, idx);
+      return InscriptionParseOutcome::Complete(content_type, body, delegate, tags);
     }
 
     script_idx += 1;
@@ -3283,11 +3588,63 @@ pub fn get_inscription_content(
   config: &Config,
   inscription_id: &str,
 ) -> Result<Option<InscriptionContentRecord>> {
+  Ok(served_content(config, inscription_id)?.map(|(_, rec)| rec))
+}
+
+/// The ord tags an inscription's envelope carried (parents checked against
+/// its reveal, metadata, metaprotocol, content encoding, properties), or None
+/// if it carried none of them.
+pub fn get_inscription_fields(config: &Config, inscription_id: &str) -> Result<Option<InscriptionFields>> {
+  let db = open_db(&config.db_path())?;
+  let tree = db.open_tree("inscription_fields")?;
+  tree
+    .get(inscription_id.as_bytes())?
+    .map(|raw| bincode::deserialize(raw.as_ref()).context("decode inscription fields"))
+    .transpose()
+}
+
+/// The `Content-Encoding` to serve [`get_inscription_content`]'s bytes with:
+/// that of the inscription whose body is served, which for a delegating
+/// inscription is its delegate's (as ord serves it).
+pub fn get_inscription_content_encoding(config: &Config, inscription_id: &str) -> Result<Option<String>> {
+  let Some((served_id, _)) = served_content(config, inscription_id)? else {
+    return Ok(None);
+  };
+  Ok(get_inscription_fields(config, &served_id)?.and_then(|f| f.content_encoding))
+}
+
+/// A parent's children, oldest first, from the `skip`th, at most `limit`, and
+/// how many it has. Only children whose reveal spent the parent are here.
+pub fn list_inscription_children(config: &Config, parent: &str, skip: usize, limit: usize) -> Result<(usize, Vec<String>)> {
+  let db = open_db(&config.db_path())?;
+  let tree = db.open_tree("inscription_children")?;
+  let mut total = 0usize;
+  let mut out = Vec::new();
+  tree.for_each_prefix(format!("{parent}|"), |_, v| {
+    if total >= skip && out.len() < limit {
+      out.push(String::from_utf8_lossy(v).into_owned());
+    }
+    total += 1;
+    Ok(true)
+  })?;
+  Ok((total, out))
+}
+
+/// The content served for an inscription, following delegates, and the id of
+/// the inscription it comes from.
+fn served_content(config: &Config, inscription_id: &str) -> Result<Option<(String, InscriptionContentRecord)>> {
   let db_path = config.db_path();
   let db = open_db(&db_path)?;
   let inscription_content = db.open_tree("inscription_content")?;
   let inscriptions_by_id = db.open_tree("inscriptions_by_id")?;
+  served_content_in(&inscription_content, &inscriptions_by_id, inscription_id)
+}
 
+fn served_content_in(
+  inscription_content: &store::Tree,
+  inscriptions_by_id: &store::Tree,
+  inscription_id: &str,
+) -> Result<Option<(String, InscriptionContentRecord)>> {
   // Follow delegate chain. Protocol: content of a delegate is served in place
   // of this inscription (type + body). Cap depth against cycles.
   const MAX_DELEGATE_HOPS: usize = 5;
@@ -3321,11 +3678,11 @@ pub fn get_inscription_content(
         if body.is_empty() && inscription_content.get(current_id.as_bytes())?.is_none() {
           return Ok(None);
         }
-        return Ok(Some(InscriptionContentRecord {
+        return Ok(Some((current_id, InscriptionContentRecord {
           content_type,
           body,
           delegate: None,
-        }));
+        })));
       }
     }
   }
@@ -5018,7 +5375,7 @@ mod tests {
     );
 
     match parse_inscription_outcome(&[script0, script1]) {
-      InscriptionParseOutcome::Complete(content_type, body, delegate) => {
+      InscriptionParseOutcome::Complete(content_type, body, delegate, _) => {
         assert_eq!(content_type, "image/png");
         assert_eq!(body, b"abcdef");
         assert!(delegate.is_none());
@@ -5050,7 +5407,7 @@ mod tests {
   fn pushes_are_read_as_ord_dogecoin_reads_them() {
     // Up to 255 bytes (OP_PUSHDATA1): an inscription, read the same either way.
     let ok = one_piece_with_body(240);
-    assert!(matches!(parse_inscription_outcome(&[ok.clone()]), InscriptionParseOutcome::Complete(_, b, _) if b.len() == 240));
+    assert!(matches!(parse_inscription_outcome(&[ok.clone()]), InscriptionParseOutcome::Complete(_, b, ..) if b.len() == 240));
     assert_eq!(decode_push_datas(&ok), decode_push_datas_lenient(&ok));
     // Over 255 (OP_PUSHDATA2): ord-dogecoin's length is (low byte << 8) + 0x4d,
     // past the end of the script, so the reveal makes no inscription; read
@@ -5060,7 +5417,7 @@ mod tests {
       assert!(decode_push_datas(&s).is_none(), "{n}");
       assert!(matches!(parse_inscription_outcome(&[s.clone()]), InscriptionParseOutcome::None), "{n}");
       assert!(
-        matches!(parse_inscription_outcome_with(&[s], decode_push_datas_lenient), InscriptionParseOutcome::Complete(_, b, _) if b.len() == n),
+        matches!(parse_inscription_outcome_with(&[s], decode_push_datas_lenient), InscriptionParseOutcome::Complete(_, b, ..) if b.len() == n),
         "{n}"
       );
     }
@@ -5101,7 +5458,7 @@ mod tests {
     );
 
     match parse_inscription_outcome(&[script]) {
-      InscriptionParseOutcome::Complete(content_type, body, delegate) => {
+      InscriptionParseOutcome::Complete(content_type, body, delegate, _) => {
         assert_eq!(content_type, "");
         assert!(body.is_empty());
         assert_eq!(
@@ -5127,7 +5484,7 @@ mod tests {
       None,
     );
     match parse_inscription_outcome(&[script]) {
-      InscriptionParseOutcome::Complete(content_type, body, delegate) => {
+      InscriptionParseOutcome::Complete(content_type, body, delegate, _) => {
         assert_eq!(content_type, "");
         assert_eq!(body, b"hi");
         assert!(delegate.is_none());
@@ -5168,7 +5525,7 @@ mod tests {
     let mut undo = UndoRecorder::default();
     let tx = |txid: &str, prev: &str, script: Vec<u8>| RpcTx {
       txid: txid.to_string(),
-      vin: vec![RpcVin { txid: Some(prev.to_string()), vout: Some(1), script_sig: Some(RpcScriptSig { hex: hex::encode(script) }) }],
+      vin: vec![RpcVin { txid: Some(prev.to_string()), vout: Some(1), script_sig: Some(RpcScriptSig { hex: hex::encode(script) }), coinbase: None }],
       vout: vec![],
     };
     let run = |t: &RpcTx, undo: &mut UndoRecorder| {
@@ -5222,6 +5579,7 @@ mod tests {
         script_sig: Some(RpcScriptSig {
           hex: hex::encode(script0),
         }),
+        coinbase: None,
       }],
       vout: vec![],
     };
@@ -5247,6 +5605,7 @@ mod tests {
         script_sig: Some(RpcScriptSig {
           hex: hex::encode(script1),
         }),
+        coinbase: None,
       }],
       vout: vec![],
     };
@@ -5521,7 +5880,7 @@ mod chain_file_tests {
     for (n, s) in scripts.iter().enumerate() {
       chain.push(s.clone());
       match parse_inscription_outcome(&chain) {
-        InscriptionParseOutcome::Complete(ct, body, _) => {
+        InscriptionParseOutcome::Complete(ct, body, ..) => {
           println!("complete after {} of {} scripts ({skipped} passed over): {ct}, {} bytes", n + 1, scripts.len(), body.len());
           return;
         }
@@ -5534,5 +5893,386 @@ mod chain_file_tests {
       }
     }
     panic!("still partial after all {} scripts", scripts.len());
+  }
+}
+
+/// The ord fields modern ord reads after a Doginal's body (parents, metadata,
+/// metaprotocol, content encoding, properties) and ord-dogecoin's coinbase
+/// pass, end to end through `index_block`.
+#[cfg(test)]
+mod modern_ord_tests {
+  use super::*;
+
+  fn push(out: &mut Vec<u8>, data: &[u8]) {
+    assert!(data.len() <= 75);
+    out.push(data.len() as u8);
+    out.extend_from_slice(data);
+  }
+
+  fn script(pushes: &[&[u8]]) -> Vec<u8> {
+    let mut s = Vec::new();
+    for p in pushes {
+      push(&mut s, p);
+    }
+    s
+  }
+
+  /// A 64-hex txid of one repeated byte (its internal byte order is the same).
+  fn txid(n: u8) -> String {
+    format!("{n:02x}").repeat(32)
+  }
+
+  /// An inscription id as an envelope field: the txid's internal bytes, then
+  /// the index little-endian with its trailing zeroes left off.
+  fn id_field(n: u8, index: u8) -> Vec<u8> {
+    let mut v = vec![n; 32];
+    if index > 0 {
+      v.push(index);
+    }
+    v
+  }
+
+  fn one_piece(content_type: &[u8], body: &[u8], tags: &[(u8, &[u8])]) -> Vec<u8> {
+    let mut s = script(&[b"ord", &[1], content_type, &[0], body]);
+    for (tag, value) in tags {
+      push(&mut s, &[*tag]);
+      push(&mut s, value);
+    }
+    s
+  }
+
+  fn spend(prev: &str, vout: u32, script_sig: Option<Vec<u8>>) -> RpcVin {
+    RpcVin {
+      txid: Some(prev.to_string()),
+      vout: Some(vout),
+      script_sig: script_sig.map(|s| RpcScriptSig { hex: hex::encode(s) }),
+      coinbase: None,
+    }
+  }
+
+  fn coinbase_in(script: Vec<u8>) -> RpcVin {
+    RpcVin { coinbase: Some(hex::encode(script)), ..Default::default() }
+  }
+
+  fn out(n: u32, doge: f64, address: &str) -> RpcVout {
+    RpcVout {
+      value: doge,
+      n,
+      script_pub_key: RpcScriptPubKey {
+        asm: None,
+        hex: None,
+        addresses: (!address.is_empty()).then(|| vec![address.to_string()]),
+      },
+    }
+  }
+
+  fn tx(n: u8, vin: Vec<RpcVin>, vout: Vec<RpcVout>) -> RpcTx {
+    RpcTx { txid: txid(n), vin, vout }
+  }
+
+  #[test]
+  fn trailing_tags_are_read_as_modern_ord_reads_them() {
+    let parent_a = id_field(0x0a, 0);
+    let parent_b = id_field(0x0b, 3);
+    let delegate = id_field(0x0d, 0);
+    let s = one_piece(
+      b"text/plain",
+      b"hi",
+      &[
+        (TAG_PARENT, &parent_a),
+        (TAG_METADATA, b"meta-"),
+        (99, b"an unknown tag is skipped"),
+        (TAG_PARENT, &parent_b),
+        (TAG_PARENT, b"too short to be an id"),
+        (TAG_METAPROTOCOL, b"collection"),
+        (TAG_METAPROTOCOL, b"ignored: the first one wins"),
+        (TAG_DELEGATE, &delegate),
+        (TAG_CONTENT_ENCODING, b"br"),
+        (TAG_METADATA, b"data"),
+        (TAG_PROPERTIES, b"gal"),
+        (TAG_PROPERTIES, b"lery"),
+        (TAG_PROPERTY_ENCODING, b"br"),
+      ],
+    );
+    let InscriptionParseOutcome::Complete(ct, body, d, tags) = parse_inscription_outcome(&[s]) else {
+      panic!("expected a complete inscription");
+    };
+    assert_eq!((ct.as_str(), body.as_slice()), ("text/plain", &b"hi"[..]), "tags never change type or body");
+    assert_eq!(d, Some(format!("{}i0", txid(0x0d))));
+    assert_eq!(tags.parents, vec![format!("{}i0", txid(0x0a)), format!("{}i3", txid(0x0b))]);
+    assert_eq!(tags.metadata.as_deref(), Some(&b"meta-data"[..]), "metadata is chunked");
+    assert_eq!(tags.metaprotocol.as_deref(), Some(&b"collection"[..]));
+    assert_eq!(tags.content_encoding.as_deref(), Some(&b"br"[..]));
+    assert_eq!(tags.properties.as_deref(), Some(&b"gallery"[..]), "properties are chunked");
+    assert_eq!(tags.property_encoding.as_deref(), Some(&b"br"[..]));
+
+    // Reading stops at the first push that is not a 1-byte key.
+    let mut s = one_piece(b"text/plain", b"hi", &[(TAG_METAPROTOCOL, b"first")]);
+    push(&mut s, b"not a key");
+    push(&mut s, b"x");
+    push(&mut s, &[TAG_CONTENT_ENCODING]);
+    push(&mut s, b"gzip");
+    let InscriptionParseOutcome::Complete(_, _, _, tags) = parse_inscription_outcome(&[s]) else { panic!() };
+    assert_eq!(tags.metaprotocol.as_deref(), Some(&b"first"[..]));
+    assert!(tags.content_encoding.is_none());
+
+    // An envelope without tags has none, and the public parse is unchanged.
+    let s = one_piece(b"text/plain", b"hi", &[]);
+    assert_eq!(parse_reveal_tags(&[s.clone()]), Some(EnvelopeTags::default()));
+    assert_eq!(
+      parse_reveal_scripts(&[s]),
+      RevealParse::Complete { content_type: "text/plain".into(), body: b"hi".to_vec(), delegate: None }
+    );
+  }
+
+  #[test]
+  fn parents_count_only_when_the_reveal_spends_them() {
+    let spent = vec![CarriedInscription { id: "pi0".into(), absolute_offset: 5, content_type: String::new(), delegate: None }];
+    let tags = EnvelopeTags {
+      parents: vec!["pi0".into(), "qi0".into(), "pi0".into(), "childi0".into()],
+      ..Default::default()
+    };
+    let f = inscription_fields_of(&tags, "childi0", &spent);
+    assert_eq!(f.parents, vec!["pi0".to_string()]);
+    assert_eq!(f.unproven_parents, vec!["qi0".to_string()], "named but not spent; never itself");
+    assert!(inscription_fields_of(&EnvelopeTags::default(), "childi0", &spent).is_empty());
+  }
+
+  struct Trees {
+    db: store::Db,
+    names: Vec<&'static str>,
+  }
+
+  impl Trees {
+    fn new() -> Self {
+      let names = vec![
+        "utxo_by_outpoint",
+        "outpoints_by_address",
+        "inscriptions_by_id",
+        "inscriptions_by_outpoint",
+        "inscriptions_by_address",
+        "inscription_content",
+        "partial_inscription_chain",
+        "drc20_token_info",
+        "drc20_balance",
+        "drc20_transferable_by_id",
+        "dune_meta_by_id",
+        "dune_entry_by_id",
+        "dune_balances_by_outpoint",
+        "dogemap_by_number",
+        "dogemap_by_inscription",
+        "dogemap_by_address",
+        "drc20_deploy",
+        "token_activity",
+        "inscription_seq",
+        "inscription_fields",
+        "inscription_children",
+      ];
+      Trees { db: store::Db::temporary().expect("temp db"), names }
+    }
+
+    fn t(&self, name: &str) -> store::Tree {
+      self.db.open_tree(name).unwrap()
+    }
+
+    fn index(&self, config: &Config, height: u64, txs: &[RpcTx]) {
+      let t: Vec<store::Tree> = self.names.iter().map(|n| self.t(n)).collect();
+      let mut undo = UndoRecorder::default();
+      index_block(
+        config, txs, &t[0], &t[1], &t[2], &t[3], &t[4], &t[5], &t[6], &t[7], &t[8], &t[9], &t[10], &t[11], &t[12], &t[13],
+        &t[14], &t[15], &t[16], &t[17], &t[18], &t[19], &t[20], height, 1_000 + height, &mut undo,
+      )
+      .unwrap();
+      self.t("undo_by_height").insert(encode_u64(height), bincode::serialize(&undo.into_ops()).unwrap()).unwrap();
+      self.t("blocks").insert(encode_u64(height), b"hash").unwrap();
+      self.t("meta").insert(b"indexed_height", encode_u64(height).to_vec()).unwrap();
+    }
+
+    fn record(&self, id: &str) -> Option<InscriptionRecord> {
+      self.t("inscriptions_by_id").get(id.as_bytes()).unwrap().map(|r| decode_inscription_record(r.as_ref()).unwrap())
+    }
+
+    fn fields(&self, id: &str) -> Option<InscriptionFields> {
+      self.t("inscription_fields").get(id.as_bytes()).unwrap().map(|r| bincode::deserialize(r.as_ref()).unwrap())
+    }
+
+    fn numbered(&self) -> Vec<String> {
+      let numbers = self.t("inscription_number");
+      (0u64..)
+        .map_while(|n| numbers.get(n.to_be_bytes()).unwrap().map(|v| String::from_utf8_lossy(v.as_ref()).into_owned()))
+        .collect()
+    }
+
+    fn children(&self, parent: &str) -> Vec<String> {
+      let mut out = Vec::new();
+      self.t("inscription_children").for_each_prefix(format!("{parent}|"), |_, v| {
+        out.push(String::from_utf8_lossy(v).into_owned());
+        Ok(true)
+      }).unwrap();
+      out
+    }
+  }
+
+  fn config() -> Config {
+    Config {
+      rpc_url: String::new(),
+      rpc_user: String::new(),
+      rpc_password: String::new(),
+      rpc_concurrency: 1,
+      bind_addr: String::new(),
+      data_dir: String::new(),
+      first_inscription_height: 0,
+      first_dune_height: u64::MAX,
+      stop_height: None,
+      content_store: "full".into(),
+      flush_interval: 1,
+    }
+  }
+
+  #[test]
+  fn provenance_coinbase_pass_and_fee_reveals_through_index_block() {
+    let trees = Trees::new();
+    let config = config();
+    let id = |n: u8| format!("{}i0", txid(n));
+
+    // Block 100: a funding transaction with five outputs of 1 DOGE, and the
+    // parent revealed on one of them. The coinbase is an ordinary one.
+    let block_100 = vec![
+      tx(0x01, vec![coinbase_in(script(&[&[100, 0, 0]]))], vec![out(0, 10_000.0, "DMinerA")]),
+      tx(0xf0, vec![spend(&txid(0xee), 0, None)], (0..5).map(|n| out(n, 1.0, "DFund")).collect()),
+      tx(0xa0, vec![spend(&txid(0xf0), 0, Some(one_piece(b"image/png", b"parent", &[])))], vec![out(0, 0.01, "DParent")]),
+    ];
+    trees.index(&config, 100, &block_100);
+    assert_eq!(trees.record(&id(0xa0)).unwrap().address, "DParent");
+
+    // Block 101.
+    let child_script = one_piece(
+      b"text/plain",
+      b"child",
+      &[
+        (TAG_PARENT, &id_field(0xa0, 0)),
+        (TAG_PARENT, &id_field(0xb0, 0)), // named, not spent: unproven
+        (TAG_METAPROTOCOL, b"collection"),
+        (TAG_METADATA, b"\xa1\x61\x61\x01"),
+      ],
+    );
+    let block_101 = vec![
+      // The coinbase reveals: its script is an envelope. Its first output is
+      // worth nothing, so the inscription lands on the second.
+      tx(
+        0x02,
+        vec![coinbase_in(one_piece(b"text/plain", b"coinbase", &[(TAG_CONTENT_ENCODING, b"gzip")]))],
+        vec![out(0, 0.0, ""), out(1, 10_000.0, "DMinerB")],
+      ),
+      // The child: input 0 reveals, input 1 spends the parent.
+      tx(
+        0xc0,
+        vec![spend(&txid(0xf0), 1, Some(child_script)), spend(&txid(0xa0), 0, None)],
+        vec![out(0, 0.01, "DChild"), out(1, 0.99, "DChange"), out(2, 0.01, "DParent")],
+      ),
+      // Outputs worth nothing: the inscription's first sat goes to the fees.
+      tx(0xd0, vec![spend(&txid(0xf0), 2, Some(one_piece(b"text/plain", b"fees", &[])))], vec![out(0, 0.0, "")]),
+      // An ordinary reveal after it in the block. It delegates to the coinbase
+      // reveal, so it is served that one's bytes and content encoding.
+      tx(
+        0xe0,
+        vec![spend(&txid(0xf0), 3, Some(one_piece(b"", b"", &[(TAG_DELEGATE, &id_field(0x02, 0))])))],
+        vec![out(0, 0.01, "DPlain")],
+      ),
+    ];
+    trees.index(&config, 101, &block_101);
+
+    // Provenance: the spent parent is a parent, the other a claim.
+    let child = trees.fields(&id(0xc0)).expect("child fields");
+    assert_eq!(child.parents, vec![id(0xa0)]);
+    assert_eq!(child.unproven_parents, vec![id(0xb0)]);
+    assert_eq!(child.metaprotocol.as_deref(), Some("collection"));
+    assert_eq!(child.metadata.as_deref(), Some(&b"\xa1\x61\x61\x01"[..]));
+    assert_eq!(trees.children(&id(0xa0)), vec![id(0xc0)]);
+    assert!(trees.children(&id(0xb0)).is_empty());
+    // The parent moved with the reveal (to the third output, offset 0).
+    let parent = trees.record(&id(0xa0)).unwrap();
+    assert_eq!((parent.txid.as_str(), parent.vout, parent.offset), (txid(0xc0).as_str(), 2, 0));
+    assert_eq!(trees.record(&id(0xc0)).unwrap().address, "DChild");
+    assert!(trees.fields(&id(0xd0)).is_none(), "nothing stored for an envelope without tags");
+
+    // The coinbase reveal sits on the first coinbase output worth anything.
+    let cb = trees.record(&id(0x02)).expect("coinbase inscription");
+    assert_eq!((cb.vout, cb.offset, cb.address.as_str()), (1, 0, "DMinerB"));
+    let on_output: Vec<(u64, String)> =
+      bincode::deserialize(trees.t("inscriptions_by_outpoint").get(outpoint_key(&txid(0x02), 1)).unwrap().unwrap().as_ref()).unwrap();
+    assert_eq!(on_output, vec![(0, id(0x02))]);
+    assert_eq!(trees.fields(&id(0x02)).unwrap().content_encoding.as_deref(), Some("gzip"));
+    // The delegating reveal is served the coinbase reveal's bytes, so its
+    // Content-Encoding is that one's too.
+    let (served_id, served) =
+      served_content_in(&trees.t("inscription_content"), &trees.t("inscriptions_by_id"), &id(0xe0)).unwrap().unwrap();
+    assert_eq!((served_id.as_str(), served.body.as_slice()), (id(0x02).as_str(), &b"coinbase"[..]));
+    // The fee-stream reveal is lost, as before.
+    assert_eq!(trees.record(&id(0xd0)).unwrap().vout, u32::MAX);
+
+    // Numbers, ord-dogecoin's order: the block's ordinary reveals in
+    // transaction order, then the coinbase pass (the coinbase's own reveal,
+    // then reveals whose first sat went to fees).
+    insc_index::number_all_for_test(&trees.db, 101).unwrap();
+    assert_eq!(trees.numbered(), vec![id(0xa0), id(0xc0), id(0xe0), id(0x02), id(0xd0)]);
+    // Readers that map a position back to its transaction get the real index.
+    let mut positions = Vec::new();
+    trees.t("inscription_seq").for_each_prefix(101u64.to_be_bytes(), |k, _| {
+      positions.push(insc_index::seq_tx_index(u32::from_be_bytes(k[8..12].try_into().unwrap())));
+      Ok(true)
+    }).unwrap();
+    assert_eq!(positions, vec![1, 3, 0, 2]);
+
+    // A reorg of block 101 takes all of it back.
+    rollback_one_height(&trees.db, &trees.t("blocks"), &trees.t("meta"), &trees.t("undo_by_height"), 101).unwrap();
+    for n in [0x02, 0xc0, 0xd0, 0xe0] {
+      assert!(trees.record(&id(n)).is_none(), "{n:x}");
+      assert!(trees.fields(&id(n)).is_none(), "{n:x}");
+    }
+    assert!(trees.children(&id(0xa0)).is_empty());
+    let parent = trees.record(&id(0xa0)).unwrap();
+    assert_eq!((parent.txid.as_str(), parent.vout), (txid(0xa0).as_str(), 0));
+    assert!(trees.t("inscriptions_by_outpoint").get(outpoint_key(&txid(0x02), 1)).unwrap().is_none());
+    assert_eq!(trees.numbered(), vec![id(0xa0)]);
+  }
+
+  #[test]
+  fn a_coinbase_can_start_a_chain_that_a_spend_of_its_output_finishes() {
+    let trees = Trees::new();
+    let config = config();
+    let first = script(&[b"ord", &[2], b"text/plain", &[1], b"from the "]);
+    trees.index(&config, 200, &[tx(0x03, vec![coinbase_in(first)], vec![out(0, 10_000.0, "DMiner")])]);
+    assert!(trees.record(&format!("{}i0", txid(0x03))).is_none(), "nothing exists while a piece is owed");
+    assert!(trees.t("partial_inscription_chain").get(txid(0x03).as_bytes()).unwrap().is_some());
+
+    let last = script(&[&[0], b"coinbase"]);
+    trees.index(
+      &config,
+      440,
+      &[
+        tx(0x04, vec![coinbase_in(script(&[&[0xb8, 0x01]]))], vec![out(0, 10_000.0, "DMiner")]),
+        tx(0x05, vec![spend(&txid(0x03), 0, Some(last))], vec![out(0, 0.01, "DOwner")]),
+      ],
+    );
+    let id = format!("{}i0", txid(0x03));
+    assert_eq!(trees.record(&id).unwrap().address, "DOwner");
+    let content: InscriptionContentRecord =
+      decode_inscription_content(trees.t("inscription_content").get(id.as_bytes()).unwrap().unwrap().as_ref()).unwrap();
+    assert_eq!(content.body, b"from the coinbase");
+    insc_index::number_all_for_test(&trees.db, 440).unwrap();
+    assert_eq!(trees.numbered(), vec![id]);
+  }
+
+  #[test]
+  fn an_ordinary_coinbase_makes_no_inscription() {
+    let trees = Trees::new();
+    // Block 6,582,895's BIP34 height push is `03 6f7264`, a push of `ord`.
+    // Followed by miner bytes, as a coinbase is, it is no envelope.
+    assert_eq!(&6_582_895u32.to_le_bytes()[..3], b"ord");
+    let cb = script(&[b"ord", b"/mined by someone/"]);
+    trees.index(&config(), 300, &[tx(0x06, vec![coinbase_in(cb)], vec![out(0, 10_000.0, "DMiner")])]);
+    assert!(trees.t("inscription_seq").for_each_prefix(300u64.to_be_bytes(), |_, _| panic!("no row")).is_ok());
+    assert!(trees.t("partial_inscription_chain").get(txid(0x06).as_bytes()).unwrap().is_none());
   }
 }

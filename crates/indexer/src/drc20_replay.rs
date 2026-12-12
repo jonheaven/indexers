@@ -202,7 +202,7 @@ impl Replay {
     let mut new_at: HashMap<u32, String> = HashMap::new();
     self.t.seq.for_each_prefix(height.to_be_bytes(), |k, v| {
       let e: SeqEntry = bincode::deserialize(v).context("decode seq entry")?;
-      let pos = u32::from_be_bytes(k[8..12].try_into().expect("seq keys are 12 bytes"));
+      let pos = crate::insc_index::seq_tx_index(u32::from_be_bytes(k[8..12].try_into().expect("seq keys are 12 bytes")));
       new_at.entry(pos).or_insert(e.id);
       Ok(true)
     })?;
@@ -211,7 +211,10 @@ impl Replay {
     let time = block.time.unwrap_or(0);
     let mut undo = UndoRecorder::default();
 
-    for (tx_index, tx) in block.tx.iter().enumerate() {
+    // The coinbase last, as live indexing applies a coinbase reveal (its only
+    // possible DRC-20 event) after the rest of the block.
+    let txs = block.tx.iter().enumerate();
+    for (tx_index, tx) in txs.clone().skip(1).chain(txs.take(1)) {
       let mut events: Vec<(u64, Event)> = Vec::new();
 
       // Unsettled transfer inscriptions this transaction spends.

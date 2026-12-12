@@ -1131,7 +1131,7 @@ mod tests {
   fn tx(txid: &str, spends: &[(&str, u32)], outs: Vec<RpcVout>) -> RpcTx {
     RpcTx {
       txid: txid.into(),
-      vin: spends.iter().map(|(t, v)| RpcVin { txid: Some((*t).into()), vout: Some(*v), script_sig: None }).collect(),
+      vin: spends.iter().map(|(t, v)| RpcVin { txid: Some((*t).into()), vout: Some(*v), script_sig: None, coinbase: None }).collect(),
       vout: outs,
     }
   }
