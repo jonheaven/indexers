@@ -959,6 +959,28 @@ impl<'a> Tracer<'a> {
     bail!("{} moved more than {MAX_TRACE_STEPS} times", rec.id)
   }
 
+  /// Whether transaction `txid`, at `at` in the chain, moved the inscription
+  /// (spent the output it sat in): ord's test for a parent of an inscription
+  /// that transaction revealed. Walks back from where it is now until before
+  /// `at`.
+  pub(crate) async fn moved_by(&mut self, rec: &InscriptionRecord, txid: &str, at: Pos) -> Result<bool> {
+    let id_txid = rec.id.split('i').next().unwrap_or("").to_string();
+    let mut loc = Loc::of(rec);
+    for _ in 0..MAX_TRACE_STEPS {
+      if loc.txid() == txid {
+        return Ok(true);
+      }
+      if self.position(loc.txid()).await? < at {
+        return Ok(false);
+      }
+      match self.back(&loc, &id_txid).await? {
+        Back::From(prev) => loc = prev,
+        Back::Created => return Ok(false),
+      }
+    }
+    bail!("{} moved more than {MAX_TRACE_STEPS} times", rec.id)
+  }
+
   /// The transaction that made the inscription and who received it there.
   async fn creation(&mut self, rec: &InscriptionRecord) -> Result<(Pos, String)> {
     let id_txid = rec.id.split('i').next().unwrap_or("").to_string();

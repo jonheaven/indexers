@@ -130,6 +130,14 @@ async fn run() -> Result<()> {
       error!("inscription order backfill stopped (it resumes on the next start): {e:#}");
     }
   });
+  // One-off and resumable: ord fields (parents, metadata, ...) of
+  // inscriptions revealed before the indexer read them. Changes no number.
+  let c = cfg.clone();
+  tokio::spawn(async move {
+    if let Err(e) = dogeord_indexer::run_ord_fields_backfill(c).await {
+      error!("ord fields backfill stopped (it resumes on the next start): {e:#}");
+    }
+  });
   let c = cfg.clone();
   tokio::spawn(async move {
     loop {

@@ -768,6 +768,69 @@ pub fn list_inscriptions(config: &Config, kind: Option<usize>, page: u64, limit:
 
 #[cfg(test)]
 mod tests {
+
+  /// Every inscription that is lost (`vout == u32::MAX`) with its place in
+  /// chain order, the tx that lost it, its number, and how many of its block's
+  /// inscriptions come after it. Reads the live index without stopping it.
+  /// `DOGEORD_DB=<rocksdb dir> SCAN_OUT=<file> cargo test -p dogeord-indexer
+  /// --lib scan_lost_inscriptions -- --ignored --nocapture`
+  #[test]
+  #[ignore]
+  fn scan_lost_inscriptions() {
+    use std::io::Write;
+    let db_path = std::env::var("DOGEORD_DB").expect("DOGEORD_DB");
+    let out = std::env::var("SCAN_OUT").expect("SCAN_OUT");
+    let scratch = std::env::temp_dir().join(format!("dogeord-secondary-scan-{}", std::process::id()));
+    let db = crate::store::Db::open_secondary(&db_path, &scratch.to_string_lossy()).unwrap();
+    let by_id = db.open_tree("inscriptions_by_id").unwrap();
+    let genesis = db.open_tree("inscription_genesis").unwrap();
+    let seq = db.open_tree("inscription_seq").unwrap();
+    let mut lost: Vec<(String, String)> = Vec::new();
+    let mut total = 0u64;
+    by_id
+      .for_each_prefix(b"", |_, v| {
+        total += 1;
+        if total % 20_000_000 == 0 {
+          println!("read {total}, {} candidates", lost.len());
+        }
+        if let Ok(r) = crate::decode_inscription_record(v) {
+          // made straight into the fees: lost on the first sat of the reveal's inputs
+          if r.vout == u32::MAX && r.offset == 0 {
+            lost.push((r.id, r.txid));
+          }
+        }
+        Ok(true)
+      })
+      .unwrap();
+    let mut f = std::io::BufWriter::new(std::fs::File::create(&out).unwrap());
+    for (id, txid) in &lost {
+      let g: Option<Genesis> = genesis.get(id.as_bytes()).unwrap().map(|r| bincode::deserialize(r.as_ref()).unwrap());
+      let Some(g) = g else {
+        writeln!(f, "{id}\t{txid}\t-\t-\t-\t-\t-").unwrap();
+        continue;
+      };
+      let mut pos = None;
+      let mut after = 0u32;
+      let mut in_block = 0u32;
+      seq
+        .for_each_prefix(g.height.to_be_bytes(), |k, v| {
+          let e: SeqEntry = bincode::deserialize(v)?;
+          in_block += 1;
+          let p = u32::from_be_bytes(k[8..12].try_into().unwrap());
+          if e.id == *id {
+            pos = Some(p);
+          } else if pos.is_some() {
+            after += 1;
+          }
+          Ok(true)
+        })
+        .unwrap();
+      writeln!(f, "{id}\t{txid}\t{}\t{}\t{}\t{after}\t{in_block}", g.height, pos.map(|p| p.to_string()).unwrap_or("-".into()), g.number).unwrap();
+    }
+    f.flush().unwrap();
+    println!("{total} inscriptions, {} lost at offset 0, written to {out}", lost.len());
+    let _ = std::fs::remove_dir_all(&scratch);
+  }
   use super::*;
 
   #[test]

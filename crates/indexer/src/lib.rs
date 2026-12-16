@@ -8,6 +8,8 @@ mod tap;
 mod repair;
 mod renumber;
 mod drc20_replay;
+mod ord_fields;
+pub use ord_fields::{OrdFieldsBackfill, ord_fields_backfill_done, ord_fields_backfill_status, run_ord_fields_backfill};
 mod dfeed;
 pub mod dalkanes;
 pub mod datomicals;
@@ -920,6 +922,7 @@ pub async fn run_indexer(
     meta.insert(ACTIVITY_SINCE_KEY, encode_u64(next_height).to_vec())?;
   }
   insc_index::mark_seq_since(&meta, next_height)?;
+  ord_fields::mark_since(&meta, next_height)?;
   info!("starting sync from height {} (protocol start {})", next_height, protocol_start);
 
   // Undo logs are retained only as far back as a reorg could plausibly reach.
@@ -3652,6 +3655,19 @@ pub fn list_inscription_children(config: &Config, parent: &str, skip: usize, lim
     Ok(true)
   })?;
   Ok((total, out))
+}
+
+/// How many children a parent has, counting at most `cap` (cheap for a
+/// parent with a very large collection).
+pub fn count_inscription_children(config: &Config, parent: &str, cap: usize) -> Result<usize> {
+  let db = open_db(&config.db_path())?;
+  let tree = db.open_tree("inscription_children")?;
+  let mut total = 0usize;
+  tree.for_each_prefix(format!("{parent}|"), |_, _| {
+    total += 1;
+    Ok(total < cap)
+  })?;
+  Ok(total)
 }
 
 /// The content served for an inscription, following delegates, and the id of

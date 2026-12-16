@@ -904,7 +904,7 @@ fn deploys_of(t: &Trees, w: &mut Writes, height: u64, block: &RpcBlock) -> Resul
   let mut rows = Vec::new();
   t.seq.for_each_prefix(height.to_be_bytes(), |k, v| {
     let e: SeqEntry = bincode::deserialize(v).context("decode seq entry")?;
-    rows.push((u32::from_be_bytes(k[8..12].try_into().unwrap()), e.id));
+    rows.push((crate::insc_index::seq_tx_index(u32::from_be_bytes(k[8..12].try_into().unwrap())), e.id));
     Ok(true)
   })?;
   for (i, id) in rows {
