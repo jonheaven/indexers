@@ -424,7 +424,7 @@ async fn index_block(config: &Config, t: &Trees, height: u64, block: &RpcBlock) 
   let mut completed: HashMap<u32, Vec<String>> = HashMap::new();
   t.seq.for_each_prefix(height.to_be_bytes(), |k, v| {
     let e: SeqEntry = bincode::deserialize(v).context("decode seq entry")?;
-    completed.entry(u32::from_be_bytes(k[8..12].try_into().unwrap())).or_default().push(e.id);
+    completed.entry(ii::seq_tx_index(u32::from_be_bytes(k[8..12].try_into().unwrap()))).or_default().push(e.id);
     Ok(true)
   })?;
   let local: HashMap<&str, &RpcTx> = block.tx.iter().map(|x| (x.txid.as_str(), x)).collect();

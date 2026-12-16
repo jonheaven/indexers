@@ -606,7 +606,7 @@ fn scan(t: &Trees, st: &AtState, max: usize) -> Result<(Vec<Candidate>, Option<V
       let Some(raw) = t.content.get(e.id.as_bytes())? else { return Ok(None) };
       let c = decode_inscription_content(raw.as_ref())?;
       let Some(op) = parse_at_op(&c.content_type, &c.body) else { return Ok(None) };
-      let tx_index = u32::from_be_bytes(key[8..12].try_into().unwrap());
+      let tx_index = ii::seq_tx_index(u32::from_be_bytes(key[8..12].try_into().unwrap()));
       Ok(Some(Candidate { pos: (height, tx_index), number: g.number, time: e.time, id: e.id, op, key }))
     })
     .collect();

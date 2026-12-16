@@ -3,7 +3,9 @@
 //! Three layers, each with one job:
 //!
 //!  - `inscription_seq` is written as inscriptions are created: key (height,
-//!    position in block), value the id, its kinds and the block time. Live
+//!    position in block), value the id, its kinds and the block time. The
+//!    position is the transaction's index, with [`COINBASE_PASS`] set for the
+//!    few ord-dogecoin numbers after the rest of the block. Live
 //!    blocks write it through the undo log, so a reorg removes what it undoes.
 //!    Blocks indexed before this existed are filled in once by
 //!    [`backfill_inscription_seq`], from the node's block lists.
@@ -184,6 +186,27 @@ pub fn seq_key(height: u64, tx_index: u32) -> [u8; 12] {
   k[..8].copy_from_slice(&height.to_be_bytes());
   k[8..].copy_from_slice(&tx_index.to_be_bytes());
   k
+}
+
+/// Set on the position of an inscription ord-dogecoin numbers in its coinbase
+/// pass, after every inscription of the block that landed in an output of an
+/// ordinary transaction: the coinbase's own reveal, then reveals whose first
+/// sat went to fees (outputs worth nothing), in transaction order. ord-dogecoin
+/// processes the coinbase last and gives these their numbers there. The low
+/// bits keep the transaction's index, so `position | COINBASE_PASS` sorts
+/// those last in the block and in the right order among themselves.
+pub const COINBASE_PASS: u32 = 1 << 31;
+
+/// The position in chain order of a new inscription made by transaction
+/// `tx_index` of its block.
+pub fn seq_position(tx_index: u32, coinbase_pass: bool) -> u32 {
+  if coinbase_pass { tx_index | COINBASE_PASS } else { tx_index }
+}
+
+/// The transaction index of a position in `inscription_seq` (see
+/// [`COINBASE_PASS`]).
+pub fn seq_tx_index(position: u32) -> u32 {
+  position & !COINBASE_PASS
 }
 
 pub(crate) fn seq_height(key: &[u8]) -> u64 {

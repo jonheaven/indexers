@@ -109,6 +109,11 @@ const KNOWN_TREES: &[&str] = &[
   "token_activity",
   // (height, position in block) -> new inscription, see indexer::seq_key
   "inscription_seq",
+  // id -> ord tags after the body (parents, metadata, metaprotocol, content
+  // encoding, properties), only for inscriptions that have any
+  "inscription_fields",
+  // `parent|height|position` -> child id: children whose reveal spent the parent
+  "inscription_children",
   // inscription number -> id, and per content kind: kind byte + kind number -> id
   "inscription_number",
   "inscription_kind_number",
@@ -245,13 +250,17 @@ impl Db {
 
   /// Temporary database in the system temp directory, deleted on drop.
   pub fn temporary() -> Result<Self> {
+    // The clock alone is not enough: on Windows it moves in 100 ns steps, and
+    // two tests opening at once got the same directory (and its lock).
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let unique = format!(
-      "dogeord-test-{}-{}",
+      "dogeord-test-{}-{}-{}",
       std::process::id(),
       std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
-        .unwrap_or(0)
+        .unwrap_or(0),
+      NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     );
     let path = std::env::temp_dir().join(unique);
     Self::open_inner(&path, 64, Some(path.clone()))
