@@ -7,7 +7,9 @@
 //! 1: traits}, 2: index}`), the gallery's own attributes under 1, and, in the
 //! packed form, every item's txid in one byte string under 2. Property
 //! encoding `br` is Brotli; any other encoding is not read. An item without
-//! an id empties the gallery, as in ord.
+//! an id empties the gallery, as in ord. One case ord refuses and this
+//! accepts: an indefinite-length traits map (the CBOR reader here does not
+//! say how a map was encoded); no ord tool writes one.
 
 use super::*;
 use crate::insc_index::{self as ii, Genesis};
@@ -211,6 +213,10 @@ fn read_attributes(v: Option<&Cbor>) -> Option<Attributes> {
   if let Some(t) = map_get(map, 1) {
     for (k, v) in t.as_map()? {
       let Cbor::Text(name) = k else { return None };
+      // ord refuses a repeated trait name (DuplicateTrait).
+      if traits.iter().any(|(n, _)| n == name) {
+        return None;
+      }
       let value = match v {
         Cbor::Bool(b) => Json::Bool(*b),
         Cbor::Null => Json::Null,
@@ -438,6 +444,16 @@ mod tests {
     b.put(1, 1); // ISLASTEMPTY
     b.align();
     b.out
+  }
+
+  #[test]
+  fn a_repeated_trait_name_fails_the_read_as_in_ord() {
+    let traits = Cbor::Map(vec![(Cbor::Text("eyes".into()), Cbor::Text("laser".into())), (Cbor::Text("eyes".into()), Cbor::Text("blue".into()))]);
+    let props = Cbor::Map(vec![
+      (int(0), Cbor::Array(vec![Cbor::Map(vec![(int(0), Cbor::Bytes(id_bytes(9, 0)))])])),
+      (int(1), Cbor::Map(vec![(int(0), Cbor::Text("x".into())), (int(1), traits)])),
+    ]);
+    assert_eq!(decode_properties(&enc(&props)), OrdProperties::default());
   }
 
   #[test]
