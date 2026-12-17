@@ -9,6 +9,11 @@ mod repair;
 mod renumber;
 mod drc20_replay;
 mod ord_fields;
+mod provenance;
+pub use provenance::{
+  GalleryItem, OrdProperties, PROVENANCE_TABS, ProvenanceEntry, ProvenanceLists, cbor_to_json, decode_properties, listed_inscriptions,
+  ord_properties, provenance_lists,
+};
 pub use ord_fields::{OrdFieldsBackfill, ord_fields_backfill_done, ord_fields_backfill_status, run_ord_fields_backfill};
 mod dfeed;
 pub mod dalkanes;

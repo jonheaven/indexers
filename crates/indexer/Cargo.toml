@@ -34,6 +34,9 @@ secp256k1 = { version = "0.28", features = ["recovery", "hashes"] }
 # bootstrap archives
 tar = "0.4"
 zstd = { version = "0.13", features = ["zstdmt"] }
+# ord fields: metadata and gallery properties are CBOR, properties may be Brotli
+ciborium = "0.2"
+brotli-decompressor = "4"
 dogeord-core = { path = "../core" }
 dproto = { path = "../dproto" }
 
