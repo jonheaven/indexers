@@ -181,6 +181,19 @@ const KNOWN_TREES: &[&str] = &[
   "datom_undo",
   "datom_commit",
   "datom_commit_h",
+  // Bones (bones/mod.rs)
+  "bones_loc",
+  "bones_bal",
+  "bones_relic",
+  "bones_idx",
+  "bones_undo",
+  "dogepow_bal",
+  "dogepow_addr",
+  "dogepow_seen",
+  "dogepow_ev",
+  "dogepow_tx",
+  "dogepow_meta",
+  "bones_stone",
 ];
 
 fn cf_options(write_buffer_mb: usize, cache: &Cache) -> Options {

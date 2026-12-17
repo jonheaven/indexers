@@ -18,6 +18,8 @@ pub use ord_fields::{OrdFieldsBackfill, ord_fields_backfill_done, ord_fields_bac
 mod dfeed;
 pub mod dalkanes;
 pub mod datomicals;
+pub mod bones;
+pub mod dogepow;
 mod dunes;
 mod dune_replay;
 pub mod bootstrap;
@@ -43,6 +45,8 @@ pub use dune_replay::{DuneReplayStatus, dune_replay_failed, dune_replay_status, 
 pub use dunes::{Entry as DuneProtocolEntry, dune_entries, dune_entry, dune_holders_built, dune_number, format_id as format_dune_id};
 pub use dalkanes::run_dalkanes_index;
 pub use datomicals::run_datomicals_index;
+pub use bones::run_bones_index;
+pub use dogepow::run_dogepow_index;
 pub use dfeed::{DfRecord, DfeedStatus, dfeed_by_account, dfeed_by_inscription, dfeed_by_txid, dfeed_pointing_at, dfeed_records, dfeed_status, run_dfeed_index};
 
 pub use tap::{
@@ -3223,8 +3227,17 @@ pub fn list_spendable_utxos_for_address(config: &Config, address: &str) -> Resul
     let parcels = dalkanes::parcels_on(&db, &keys)?;
     // and Datomicals: a plain spend moves an atomical by the transfer rules, often into change or fees
     let atoms = datomicals::atoms_on(&db, &keys)?;
-    for (((((outpoint, sats), hit), has_dunes), parcel), atom) in chunk.iter().zip(inscribed).zip(with_dunes).zip(parcels).zip(atoms) {
-      if hit.is_none() && !has_dunes && parcel.is_empty() && atom.is_empty() {
+    // and Bones: a plain spend sends them to the first non-OP_RETURN output
+    let bones = bones::bones_on(&db, &keys)?;
+    // and bonestones the Bones index places where the main index has nothing (fee-spent stones
+    // it calls lost, which Bones moves to the coinbase)
+    let stones = bones::stones_on(&db, &keys)?;
+    // and DogePoW WORK: a plain spend moves it to the first non-OP_RETURN output
+    let work = dogepow::live::work_on(&db, &keys)?;
+    for ((((((((outpoint, sats), hit), has_dunes), parcel), atom), bone), stone), w) in
+      chunk.iter().zip(inscribed).zip(with_dunes).zip(parcels).zip(atoms).zip(bones).zip(stones).zip(work)
+    {
+      if hit.is_none() && !has_dunes && parcel.is_empty() && atom.is_empty() && bone.is_empty() && stone.is_empty() && w == 0 {
         utxos.push((outpoint.clone(), *sats));
       }
     }
@@ -3290,6 +3303,20 @@ pub struct Unspent {
   /// Datomicals (spec github.com/jonheaven/datomicals §11). Spending the output moves them by the
   /// transfer rules; a plain spend can burn them.
   pub datomicals: Vec<UnspentDatomical>,
+  /// Bones (github.com/bonesprotocol): `id` is `block:tx`, amounts in base units (8 decimals).
+  /// Spending the output without a Bones message moves them to the first non-OP_RETURN output.
+  pub bones: Vec<UnspentBone>,
+  /// DogePoW WORK on this output (base units, 8 decimals), absent when none. Spending the output
+  /// without a WORK message moves it to the first non-OP_RETURN output.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub work: Option<String>,
+}
+
+/// Bones on an unspent output.
+#[derive(Debug, Serialize, Clone)]
+pub struct UnspentBone {
+  pub id: String,
+  pub amount: String,
 }
 
 /// Every unspent output of `address`, each with the inscriptions, Dunes and
@@ -3325,6 +3352,9 @@ pub fn list_unspent_for_address(config: &Config, address: &str) -> Result<Vec<Un
     let inscribed = inscriptions_by_outpoint.multi_get(&keys)?;
     let mut parcels = dalkanes::parcels_on(&db, &keys)?.into_iter();
     let mut atoms = datomicals::atoms_on(&db, &keys)?.into_iter();
+    let mut bones_here = bones::bones_on(&db, &keys)?.into_iter();
+    let mut work_here = dogepow::live::work_on(&db, &keys)?.into_iter();
+    let mut stones_here = bones::stones_on(&db, &keys)?.into_iter();
     // Which outputs hold dunes, then what each of those holds.
     let with_dunes = dunes::holding_outpoints(&db, &keys)?;
     let mut dunes: HashMap<&str, Vec<UnspentDune>> = HashMap::new();
@@ -3346,6 +3376,12 @@ pub fn list_unspent_for_address(config: &Config, address: &str) -> Result<Vec<Un
         Some(raw) => bincode::deserialize(raw.as_ref()).context("decode inscriptions_by_outpoint")?,
         None => Vec::new(),
       };
+      // Bonestones the Bones index puts here and the main index doesn't (see `bones::stones_on`)
+      for (offset, id) in stones_here.next().unwrap_or_default() {
+        if !entries.iter().any(|(_, e)| *e == id) {
+          entries.push((offset, id));
+        }
+      }
       entries.sort();
       let mut drc20 = Vec::new();
       for (_, id) in &entries {
@@ -3373,16 +3409,20 @@ pub fn list_unspent_for_address(config: &Config, address: &str) -> Result<Vec<Un
       let dunes_here = dunes.remove(outpoint.as_str()).unwrap_or_default();
       let dalk: Vec<UnspentDalkane> = parcels.next().unwrap_or_default().into_iter().map(|(id, amount)| UnspentDalkane { id, amount }).collect();
       let datom: Vec<UnspentDatomical> = atoms.next().unwrap_or_default().into_iter().map(|(id, units)| UnspentDatomical { id, units }).collect();
+      let bone: Vec<UnspentBone> = bones_here.next().unwrap_or_default().into_iter().map(|(id, amount)| UnspentBone { id, amount }).collect();
+      let work = work_here.next().filter(|a| *a > 0).map(|a| a.to_string());
       out.push(Unspent {
         txid: txid.to_string(),
         vout,
         satoshis: *sats,
-        spendable: entries.is_empty() && dunes_here.is_empty() && dalk.is_empty() && datom.is_empty(),
+        spendable: entries.is_empty() && dunes_here.is_empty() && dalk.is_empty() && datom.is_empty() && bone.is_empty() && work.is_none(),
         inscriptions: entries.into_iter().map(|(offset, id)| UnspentInscription { id, offset }).collect(),
         dunes: dunes_here,
         drc20,
         dalkanes: dalk,
         datomicals: datom,
+        bones: bone,
+        work,
       });
     }
   }

@@ -195,6 +195,30 @@ async fn run() -> Result<()> {
     }
   });
 
+  // Bones (github.com/bonesprotocol/bones-ord): the Relics protocol on Dogecoin, read block by
+  // block from the first bonestone block (5,431,819); live from 5,543,210.
+  let c = cfg.clone();
+  tokio::spawn(async move {
+    loop {
+      if let Err(e) = dogeord_indexer::run_bones_index(c.clone()).await {
+        error!("bones index stopped, restarting in a minute: {e:#}");
+      }
+      tokio::time::sleep(Duration::from_secs(60)).await;
+    }
+  });
+
+  // DogePoW (github.com/thedoginalsexplorer/dogepow): WORK, a token mined with SHA-256 proof of
+  // work, from mainnet launch block 6,504,856. DOGEPOW_LAUNCH=<height> overrides it, `off` stops it.
+  let c = cfg.clone();
+  tokio::spawn(async move {
+    loop {
+      if let Err(e) = dogeord_indexer::run_dogepow_index(c.clone()).await {
+        error!("dogepow index stopped, restarting in a minute: {e:#}");
+      }
+      tokio::time::sleep(Duration::from_secs(60)).await;
+    }
+  });
+
   // D:// (DogeFeed's protocol): posts, comments, quotes and their payments,
   // checked against the registrar, following the main index.
   let c = cfg.clone();
