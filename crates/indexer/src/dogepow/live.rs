@@ -65,6 +65,11 @@ impl Trees {
   }
 }
 
+/// Anchor block `h` (its hash, internal byte order, then its time), kept for ANCHOR_WINDOW blocks.
+fn anchor_key(h: u64) -> Vec<u8> {
+  [b"anchor:".as_slice(), &h.to_be_bytes()].concat()
+}
+
 fn undo_key(h: u64) -> Vec<u8> {
   [b"undo:".as_slice(), &h.to_be_bytes()].concat()
 }
@@ -187,16 +192,15 @@ pub(crate) fn index_block(t: &Trees, p: &Params, c: &mut Counters, hashes: &mut 
   let mut next = c.clone();
   let mut hs = hashes.clone();
   hs.push_back((h, block.hash.clone(), block.time.unwrap_or(0) as u32));
-  // anchors: the last ANCHOR_WINDOW blocks (and at least the undo depth, for the reorg check)
-  while hs.len() as u64 > p.anchor_window.max(KEEP) + 1 {
+  // the last KEEP blocks, for the reorg check; anchors live in the store (a week of them)
+  while hs.len() as u64 > KEEP + 1 {
     hs.pop_front();
   }
+  let mut this_anchor: [u8; 32] = hex::decode(&block.hash).context("block hash")?.try_into().map_err(|_| anyhow!("block hash"))?;
+  this_anchor.reverse();
   let lookup = |a: u64| {
-    hs.iter().find(|(x, ..)| *x == a).and_then(|(_, hash, time)| {
-      let mut b: [u8; 32] = hex::decode(hash).ok()?.try_into().ok()?;
-      b.reverse();
-      Some((b, *time))
-    })
+    let v = t.meta.get(anchor_key(a)).ok()??;
+    Some((v.get(..32)?.try_into().ok()?, u32::from_le_bytes(v.get(32..36)?.try_into().ok()?)))
   };
   let mut ledger = StoreLedger { t, bal: HashMap::new(), stored_addr: HashMap::new(), seen_new: HashSet::new(), failed: None };
   let mut events = Vec::new();
@@ -241,6 +245,11 @@ pub(crate) fn index_block(t: &Trees, p: &Params, c: &mut Counters, hashes: &mut 
   }
   b.insert(&t.meta, K_COUNTERS, serde_json::to_vec(&next.to_json())?);
   b.insert(&t.meta, K_HASHES, serde_json::to_vec(&hs)?);
+  b.insert(&t.meta, anchor_key(h), [this_anchor.as_slice(), &(block.time.unwrap_or(0) as u32).to_le_bytes()].concat());
+  // the next block can anchor no further back than h + 1 - ANCHOR_WINDOW
+  if h >= p.anchor_window {
+    b.remove(&t.meta, anchor_key(h - p.anchor_window));
+  }
   if h >= KEEP {
     b.remove(&t.meta, undo_key(h - KEEP));
   }
@@ -410,7 +419,7 @@ pub fn status(config: &Config) -> Result<Status> {
     reward: c.as_ref().zip(params.as_ref()).map(|(c, p)| Rules { p }.reward(c.claims).to_string()),
     params: json!({
       "epoch": 240, "per_block": 1, "max_per_block": 20, "start_difficulty": 100000, "decimals": 8,
-      "reward": "100000000000", "halving": 210000, "anchor_window": 1440, "time_window": TIME_WINDOW,
+      "reward": "100000000000", "halving": 210000, "anchor_window": params.as_ref().map_or(0, |p| p.anchor_window), "time_window": TIME_WINDOW,
     }),
   })
 }

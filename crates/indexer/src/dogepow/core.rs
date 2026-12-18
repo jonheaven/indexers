@@ -196,7 +196,7 @@ impl Params {
       max_target: diff1(),
       reward: 1_000 * 100_000_000,
       halving: 210_000,
-      anchor_window: 1_440,
+      anchor_window: 10_080,
     }
   }
   /// Short epochs, an easy target and a fast halving, so regtest exercises every rule quickly.
