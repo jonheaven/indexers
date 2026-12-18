@@ -2,6 +2,7 @@
 //! The rules are in [`core`]; mainnet has no launch height yet, so the live index stays off.
 
 pub mod core;
+pub mod multi;
 pub mod live;
 
 pub use live::run_dogepow_index;

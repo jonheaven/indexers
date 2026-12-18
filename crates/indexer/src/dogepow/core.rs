@@ -38,6 +38,7 @@ impl PartialOrd for U320 {
 }
 
 impl U320 {
+  pub const MAX: Self = U320([u64::MAX; 5]);
   pub const fn from_u64(v: u64) -> Self {
     U320([v, 0, 0, 0, 0])
   }
@@ -129,6 +130,14 @@ impl U320 {
       rem = cur % d as u128;
     }
     U320(out)
+  }
+  pub fn to_hex256(&self) -> String {
+    let mut b = [0u8; 32];
+    for i in 0..4 {
+      b[i * 8..(i + 1) * 8].copy_from_slice(&self.0[i].to_le_bytes());
+    }
+    b.reverse();
+    hex::encode(b)
   }
   pub fn to_f64(&self) -> f64 {
     self.0.iter().rev().fold(0f64, |acc, l| acc * 18446744073709551616.0 + *l as f64)
@@ -314,7 +323,7 @@ pub fn single_push(script: &[u8]) -> Option<&[u8]> {
   (data.len() == n).then_some(data)
 }
 
-fn read_varint(b: &[u8], i: usize) -> Result<(u64, usize), &'static str> {
+pub(crate) fn read_varint(b: &[u8], i: usize) -> Result<(u64, usize), &'static str> {
   let mut n: u128 = 0;
   for k in 0..10 {
     let Some(&byte) = b.get(i + k) else { return Err("truncated varint") };
@@ -505,6 +514,10 @@ impl<'p> Rules<'p> {
   pub fn reward(&self, n: u64) -> u64 {
     let halvings = n / self.p.halving;
     if halvings >= 64 { 0 } else { self.p.reward >> halvings }
+  }
+
+  pub(crate) fn check_claim_pub(&self, c: &Counters, ledger: &impl Ledger, claim: &Claim, outputs: &[Vec<u8>], height: u64, anchor: &AnchorLookup) -> Result<[u8; 32], &'static str> {
+    self.check_claim(c, ledger, claim, outputs, height, anchor)
   }
 
   fn check_claim(&self, c: &Counters, ledger: &impl Ledger, claim: &Claim, outputs: &[Vec<u8>], height: u64, anchor: &AnchorLookup) -> Result<[u8; 32], &'static str> {

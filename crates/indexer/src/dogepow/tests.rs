@@ -321,3 +321,264 @@ fn tip_check_spots_a_replaced_tip() {
   assert!(!tip_replaced(&hashes, 11, "cc"), "not the height of the last block applied");
   assert!(!tip_replaced(&Default::default(), 10, "cc"), "nothing applied yet");
 }
+
+#[test]
+fn multitoken_vector_parity() {
+  use super::multi::*;
+  use serde_json::Value;
+  use std::collections::{BTreeMap, HashMap};
+
+  let path = r"C:\Users\dogeserver\projects\dogepow\vectors\multitoken.json";
+  if !std::path::Path::new(path).exists() {
+    return;
+  }
+  let v: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+  let launch = v["launch"].as_u64().unwrap();
+  let p = Params::regtest(launch);
+  let rules = Rules { p: &p };
+  let anchors: HashMap<u64, ([u8; 32], u32)> = v["anchors"]
+    .as_object()
+    .unwrap()
+    .iter()
+    .map(|(h, a)| {
+      let mut hash: [u8; 32] = hex::decode(a["hash"].as_str().unwrap()).unwrap().try_into().unwrap();
+      hash.reverse();
+      (h.parse().unwrap(), (hash, a["time"].as_u64().unwrap() as u32))
+    })
+    .collect();
+  let lookup = |h: u64| anchors.get(&h).copied();
+
+  let mut c = Counters::new(&p);
+  let mut ledger = MemMultiLedger::default();
+  let mut events: Vec<Value> = Vec::new();
+  for b in v["blocks"].as_array().unwrap() {
+    let h = b["height"].as_u64().unwrap();
+    let mut bs = BlockState::new();
+    for t in b["tx"].as_array().unwrap() {
+      let coinbase = t["coinbase"].as_bool().unwrap();
+      let inputs: Vec<String> = t["inputs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i.as_str().unwrap().to_string())
+        .collect();
+      let outputs: Vec<Vec<u8>> = t["outputs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|o| hex::decode(o.as_str().unwrap()).unwrap())
+        .collect();
+      let tx = Tx {
+        txid: t["txid"].as_str().unwrap(),
+        coinbase,
+        inputs,
+        outputs,
+        addresses: Vec::new(),
+      };
+      if let Some((ev, _)) = rules.apply_tx_any(&mut c, &mut ledger, &tx, h, &mut bs, &lookup) {
+        events.push(ev);
+      }
+    }
+    if let Some(ev) = rules.end_block(&mut c, h) {
+      events.push(ev);
+    }
+    for (_, ev) in rules.end_block_tokens(&mut ledger, h) {
+      events.push(ev);
+    }
+  }
+
+  let exp = &v["expected"];
+  let want_events = exp["events"].as_array().unwrap();
+  assert_eq!(events.len(), want_events.len(), "event count");
+  for (i, (got, want)) in events.iter().zip(want_events).enumerate() {
+    assert_eq!(got, want, "event {i} differs");
+  }
+
+  let s = &exp["summary"];
+  assert_eq!(c.height, s["height"].as_u64().unwrap());
+  assert_eq!(c.claims, s["claims"].as_u64().unwrap());
+  assert_eq!(c.minted, s["minted"].as_u64().unwrap() as u128);
+  assert_eq!(c.burned, s["burned"].as_u64().unwrap() as u128);
+  assert_eq!(format!("{:08x}", c.target_bits.last().unwrap()), s["next_bits"].as_str().unwrap());
+
+  let want_bal: HashMap<String, u64> = exp["balances"]
+    .as_object()
+    .unwrap()
+    .iter()
+    .map(|(k, v)| (k.clone(), v.as_u64().unwrap()))
+    .collect();
+  assert_eq!(ledger.work.balances, want_bal, "WORK balances");
+
+  let got_tokens: Vec<Value> = ledger.tokens.values().map(|t| t.to_reference_view()).collect();
+  assert_eq!(Value::Array(got_tokens), exp["multi"]["tokens"], "tokens");
+
+  let got_tok_bal: BTreeMap<String, BTreeMap<String, u64>> = ledger
+    .tok_bal
+    .iter()
+    .filter(|(_, m)| !m.is_empty())
+    .map(|(tid, m)| (tid.to_string(), m.iter().map(|(k, &v)| (k.clone(), v)).collect()))
+    .collect();
+  assert_eq!(serde_json::to_value(got_tok_bal).unwrap(), exp["multi"]["token_balances"], "token_balances");
+
+  let got_lp_bal: BTreeMap<String, BTreeMap<String, u64>> = ledger
+    .lp_bal
+    .iter()
+    .filter(|(_, m)| !m.is_empty())
+    .map(|(tid, m)| (tid.to_string(), m.iter().map(|(k, &v)| (k.clone(), v)).collect()))
+    .collect();
+  assert_eq!(serde_json::to_value(got_lp_bal).unwrap(), exp["multi"]["lp_balances"], "lp_balances");
+}
+
+#[test]
+fn multi_section_malformed_messages() {
+  use super::multi::*;
+  assert!(has_extended(&[9]));
+  assert_eq!(parse_multi(&[9]).unwrap_err(), "truncated varint");
+  assert_eq!(parse_multi(&[10]).unwrap_err(), "unknown section 10");
+  assert_eq!(parse_multi(&[SEC_SWAP, 1, 2, 1, 0, 1]).unwrap_err(), "SWAP direction must be 0 or 1");
+  assert_eq!(parse_multi(&[SEC_SWAP, 1, 0, 0, 0, 1]).unwrap_err(), "SWAP amount_in is 0");
+  assert_eq!(parse_multi(&[SEC_POOL_ADD, 1, 0, 1, 0, 1]).unwrap_err(), "POOL_ADD amounts must be above 0");
+  assert_eq!(parse_multi(&[SEC_POOL_REMOVE, 1, 0, 0, 0, 1]).unwrap_err(), "POOL_REMOVE lp_amount is 0");
+}
+
+#[test]
+fn multitoken_live_store_and_undo() {
+  use super::live::{self, Trees};
+  use super::multi::TokenRecord;
+  use serde_json::{Value, json};
+  use std::collections::{BTreeMap, HashMap};
+
+  let path = r"C:\Users\dogeserver\projects\dogepow\vectors\multitoken.json";
+  if !std::path::Path::new(path).exists() {
+    return;
+  }
+  let v: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+  let launch = v["launch"].as_u64().unwrap();
+  let p = Params::regtest(launch);
+  let db = crate::store::Db::temporary().unwrap();
+  let t = Trees::open(&db).unwrap();
+  let mut c = Counters::new(&p);
+  let mut hashes = std::collections::VecDeque::new();
+
+  let rpc_blocks: Vec<(u64, crate::RpcBlock)> = v["blocks"]
+    .as_array()
+    .unwrap()
+    .iter()
+    .map(|b| {
+      let h = b["height"].as_u64().unwrap();
+      let a = &v["anchors"][h.to_string()];
+      let txs: Vec<Value> = b["tx"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tx| {
+          let vin: Vec<Value> = if tx["coinbase"].as_bool().unwrap() {
+            vec![json!({"coinbase": "00"})]
+          } else {
+            tx["inputs"]
+              .as_array()
+              .unwrap()
+              .iter()
+              .map(|i| {
+                let s = i.as_str().unwrap();
+                let (id, vo) = s.split_once(':').unwrap();
+                json!({"txid": id, "vout": vo.parse::<u32>().unwrap()})
+              })
+              .collect()
+          };
+          let vout: Vec<Value> = tx["outputs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+            .map(|(n, hex)| json!({"value": 1.0, "n": n, "scriptPubKey": {"hex": hex.as_str().unwrap()}}))
+            .collect();
+          json!({"txid": tx["txid"].as_str().unwrap(), "vin": vin, "vout": vout})
+        })
+        .collect();
+      let rb: crate::RpcBlock = serde_json::from_value(json!({
+        "hash": a["hash"].as_str().unwrap(),
+        "height": h,
+        "time": a["time"].as_u64().unwrap(),
+        "tx": txs,
+      }))
+      .unwrap();
+      (h, rb)
+    })
+    .collect();
+
+  let snapshot = |t: &Trees| {
+    let mut all = Vec::new();
+    for tree in [&t.bal, &t.addr, &t.seen, &t.ev, &t.tx, &t.meta] {
+      tree
+        .for_each_from(b"", |k, val| {
+          if !k.starts_with(b"undo:") {
+            all.push((k.to_vec(), val.to_vec()));
+          }
+          Ok(true)
+        })
+        .unwrap();
+    }
+    all
+  };
+
+  for (h, rb) in &rpc_blocks {
+    live::index_block(&t, &p, &mut c, &mut hashes, *h, rb).unwrap();
+  }
+
+  let exp = &v["expected"];
+  let mut got_work: HashMap<String, u64> = HashMap::new();
+  let mut got_tok: BTreeMap<String, BTreeMap<String, u64>> = BTreeMap::new();
+  let mut got_lp: BTreeMap<String, BTreeMap<String, u64>> = BTreeMap::new();
+  t.bal
+    .for_each_from(b"", |k, val| {
+      let amt = u64::from_be_bytes(val[..8].try_into().unwrap());
+      if k.starts_with(b"t|") {
+        let tid = u64::from_be_bytes(k[k.len() - 8..].try_into().unwrap());
+        let op = String::from_utf8(k[2..k.len() - 9].to_vec()).unwrap();
+        got_tok.entry(tid.to_string()).or_default().insert(op, amt);
+      } else if k.starts_with(b"l|") {
+        let tid = u64::from_be_bytes(k[k.len() - 8..].try_into().unwrap());
+        let op = String::from_utf8(k[2..k.len() - 9].to_vec()).unwrap();
+        got_lp.entry(tid.to_string()).or_default().insert(op, amt);
+      } else {
+        got_work.insert(String::from_utf8(k.to_vec()).unwrap(), amt);
+      }
+      Ok(true)
+    })
+    .unwrap();
+  let want_work: HashMap<String, u64> = exp["balances"]
+    .as_object()
+    .unwrap()
+    .iter()
+    .map(|(k, v)| (k.clone(), v.as_u64().unwrap()))
+    .collect();
+  assert_eq!(got_work, want_work, "live store WORK balances");
+  assert_eq!(serde_json::to_value(got_tok).unwrap(), exp["multi"]["token_balances"], "live store token_balances");
+  assert_eq!(serde_json::to_value(got_lp).unwrap(), exp["multi"]["lp_balances"], "live store lp_balances");
+
+  let mut got_tokens = Vec::new();
+  let tok_count = u64::from_be_bytes(t.meta.get(b"tok_count").unwrap().unwrap().as_ref().try_into().unwrap());
+  for tid in 1..=tok_count {
+    let raw = t.meta.get([b"tok:".as_slice(), &tid.to_be_bytes()].concat()).unwrap().unwrap();
+    let tok: TokenRecord = serde_json::from_slice(&raw).unwrap();
+    got_tokens.push(tok.to_reference_view());
+  }
+  assert_eq!(Value::Array(got_tokens), exp["multi"]["tokens"], "live store tokens");
+
+  // Full 8-block reorg undo & redo parity across deploys, claims, swaps, and pool ops!
+  let before = snapshot(&t);
+  let last_h = rpc_blocks.last().unwrap().0;
+  let back = 8usize.min(rpc_blocks.len());
+  for i in 0..back {
+    live::undo_block(&t, last_h - i as u64).unwrap();
+  }
+  let mut c2 = live::load_counters(&t).unwrap().unwrap();
+  assert_eq!(c2.height, last_h - back as u64);
+  let mut hashes2: std::collections::VecDeque<(u64, String, u32)> =
+    serde_json::from_slice(&t.meta.get(b"hashes").unwrap().unwrap()).unwrap();
+  for (h, rb) in &rpc_blocks[rpc_blocks.len() - back..] {
+    live::index_block(&t, &p, &mut c2, &mut hashes2, *h, rb).unwrap();
+  }
+  assert_eq!(snapshot(&t), before, "multi-token undo + redo matches byte-for-byte");
+}

@@ -5,7 +5,7 @@
 //! it (`off` switches the index off).
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow};
@@ -16,6 +16,7 @@ use tokio::time::sleep;
 use tracing::{error, info, warn};
 
 use super::core::*;
+use super::multi::*;
 use crate::insc_index as ii;
 use crate::store::{self, Batch, Tree};
 use crate::{RpcBlock, indexer_rpc_client};
@@ -83,6 +84,43 @@ fn ev_key(h: u64, i: u32) -> Vec<u8> {
   [h.to_be_bytes().as_slice(), &i.to_be_bytes()].concat()
 }
 
+// Additive multi-token key helpers (inside existing dogepow_* trees; zero schema/CF changes).
+const K_TOK_COUNT: &[u8] = b"tok_count";
+
+fn tok_meta_key(tid: u64) -> Vec<u8> {
+  [b"tok:".as_slice(), &tid.to_be_bytes()].concat()
+}
+fn tick_meta_key(ticker: &str) -> Vec<u8> {
+  format!("tick:{ticker}").into_bytes()
+}
+fn tok_bal_key(op: &str, tid: u64) -> Vec<u8> {
+  [b"t|".as_slice(), op.as_bytes(), b"|".as_slice(), &tid.to_be_bytes()].concat()
+}
+fn tok_bal_prefix(op: &str) -> Vec<u8> {
+  format!("t|{op}|").into_bytes()
+}
+fn lp_bal_key(op: &str, tid: u64) -> Vec<u8> {
+  [b"l|".as_slice(), op.as_bytes(), b"|".as_slice(), &tid.to_be_bytes()].concat()
+}
+fn lp_bal_prefix(op: &str) -> Vec<u8> {
+  format!("l|{op}|").into_bytes()
+}
+fn tok_addr_key(address: &str, tid: u64, op: &str) -> Vec<u8> {
+  [b"t|".as_slice(), address.as_bytes(), b"|".as_slice(), &tid.to_be_bytes(), b"|".as_slice(), op.as_bytes()].concat()
+}
+fn tok_holder_key(tid: u64, address: &str, op: &str) -> Vec<u8> {
+  [b"h|".as_slice(), &tid.to_be_bytes(), b"|".as_slice(), address.as_bytes(), b"|".as_slice(), op.as_bytes()].concat()
+}
+fn lp_addr_key(address: &str, tid: u64, op: &str) -> Vec<u8> {
+  [b"l|".as_slice(), address.as_bytes(), b"|".as_slice(), &tid.to_be_bytes(), b"|".as_slice(), op.as_bytes()].concat()
+}
+fn tok_seen_key(tid: u64, h: &[u8; 32]) -> Vec<u8> {
+  [b"t".as_slice(), &tid.to_be_bytes(), h.as_slice()].concat()
+}
+fn tok_ev_key(tid: u64, h: u64, i: u32) -> Vec<u8> {
+  [b"e|".as_slice(), &tid.to_be_bytes(), &h.to_be_bytes(), &i.to_be_bytes()].concat()
+}
+
 fn bal_value(amount: u64, address: &str) -> Vec<u8> {
   [amount.to_be_bytes().as_slice(), address.as_bytes()].concat()
 }
@@ -115,6 +153,14 @@ struct StoreLedger<'a> {
   /// Address each coin read from the store was indexed under, to drop its holder entry.
   stored_addr: HashMap<String, String>,
   seen_new: HashSet<[u8; 32]>,
+  tok_bal: HashMap<(u64, String), Option<(u64, String)>>,
+  stored_tok_addr: HashMap<(u64, String), String>,
+  lp_bal: HashMap<(u64, String), Option<(u64, String)>>,
+  stored_lp_addr: HashMap<(u64, String), String>,
+  tok_seen_new: HashSet<(u64, [u8; 32])>,
+  tokens: BTreeMap<u64, TokenRecord>,
+  tokens_dirty: BTreeSet<u64>,
+  tok_count: Option<u64>,
   /// Set by a failed store read; `seen` takes `&self`, hence the cell.
   failed: RefCell<Option<anyhow::Error>>,
 }
@@ -171,6 +217,206 @@ impl Ledger for StoreLedger<'_> {
   }
 }
 
+impl StoreLedger<'_> {
+  fn load_tok_bal(&mut self, tid: u64, op: &str) -> Option<(u64, String)> {
+    let key = (tid, op.to_string());
+    if let Some(v) = self.tok_bal.get(&key) {
+      return v.clone();
+    }
+    match self.t.bal.get(tok_bal_key(op, tid)) {
+      Ok(Some(v)) => {
+        let r = read_bal(&v);
+        if let Some((_, a)) = &r {
+          self.stored_tok_addr.insert(key, a.clone());
+        }
+        r
+      }
+      Ok(None) => None,
+      Err(e) => {
+        self.failed.borrow_mut().get_or_insert(e);
+        None
+      }
+    }
+  }
+
+  fn load_lp_bal(&mut self, tid: u64, op: &str) -> Option<(u64, String)> {
+    let key = (tid, op.to_string());
+    if let Some(v) = self.lp_bal.get(&key) {
+      return v.clone();
+    }
+    match self.t.bal.get(lp_bal_key(op, tid)) {
+      Ok(Some(v)) => {
+        let r = read_bal(&v);
+        if let Some((_, a)) = &r {
+          self.stored_lp_addr.insert(key, a.clone());
+        }
+        r
+      }
+      Ok(None) => None,
+      Err(e) => {
+        self.failed.borrow_mut().get_or_insert(e);
+        None
+      }
+    }
+  }
+
+  fn token_ids_on_outpoint(&mut self, op: &str, lp: bool) -> Vec<u64> {
+    let mut ids = BTreeSet::new();
+    let map = if lp { &self.lp_bal } else { &self.tok_bal };
+    for ((tid, o), v) in map {
+      if o == op && v.is_some() {
+        ids.insert(*tid);
+      }
+    }
+    let prefix = if lp { lp_bal_prefix(op) } else { tok_bal_prefix(op) };
+    let res = self.t.bal.for_each_prefix(&prefix, |k, _| {
+      if k.len() == prefix.len() + 8 {
+        let tid = u64::from_be_bytes(k[prefix.len()..].try_into().unwrap());
+        let key = (tid, op.to_string());
+        if !map.contains_key(&key) {
+          ids.insert(tid);
+        }
+      }
+      Ok(true)
+    });
+    if let Err(e) = res {
+      self.failed.borrow_mut().get_or_insert(e);
+    }
+    ids.into_iter().collect()
+  }
+}
+
+impl MultiLedger for StoreLedger<'_> {
+  fn has_any_token_or_lp(&mut self, inputs: &[String]) -> bool {
+    for op in inputs {
+      if !self.token_ids_on_outpoint(op, false).is_empty() || !self.token_ids_on_outpoint(op, true).is_empty() {
+        return true;
+      }
+    }
+    false
+  }
+  fn take_tokens(&mut self, op: &str) -> Vec<(u64, u64)> {
+    let tids = self.token_ids_on_outpoint(op, false);
+    let mut out = Vec::new();
+    for tid in tids {
+      if let Some((amt, _)) = self.load_tok_bal(tid, op) {
+        self.tok_bal.insert((tid, op.to_string()), None);
+        if amt > 0 {
+          out.push((tid, amt));
+        }
+      }
+    }
+    out
+  }
+  fn add_token(&mut self, tid: u64, op: &str, amount: u64, address: &str) {
+    if amount == 0 {
+      return;
+    }
+    let cur = self.load_tok_bal(tid, op).map_or(0, |(a, _)| a);
+    self.tok_bal.insert((tid, op.to_string()), Some((cur + amount, address.to_string())));
+  }
+  fn take_lp(&mut self, op: &str) -> Vec<(u64, u64)> {
+    let tids = self.token_ids_on_outpoint(op, true);
+    let mut out = Vec::new();
+    for tid in tids {
+      if let Some((amt, _)) = self.load_lp_bal(tid, op) {
+        self.lp_bal.insert((tid, op.to_string()), None);
+        if amt > 0 {
+          out.push((tid, amt));
+        }
+      }
+    }
+    out
+  }
+  fn add_lp(&mut self, tid: u64, op: &str, amount: u64, address: &str) {
+    if amount == 0 {
+      return;
+    }
+    let cur = self.load_lp_bal(tid, op).map_or(0, |(a, _)| a);
+    self.lp_bal.insert((tid, op.to_string()), Some((cur + amount, address.to_string())));
+  }
+  fn token_seen(&self, tid: u64, h: &[u8; 32]) -> bool {
+    if self.tok_seen_new.contains(&(tid, *h)) {
+      return true;
+    }
+    match self.t.seen.get(tok_seen_key(tid, h)) {
+      Ok(v) => v.is_some(),
+      Err(e) => {
+        self.failed.borrow_mut().get_or_insert(e);
+        true
+      }
+    }
+  }
+  fn mark_token_seen(&mut self, tid: u64, h: [u8; 32]) {
+    self.tok_seen_new.insert((tid, h));
+  }
+  fn get_token(&mut self, tid: u64) -> Option<TokenRecord> {
+    if let Some(t) = self.tokens.get(&tid) {
+      return Some(t.clone());
+    }
+    match self.t.meta.get(tok_meta_key(tid)) {
+      Ok(Some(v)) => match serde_json::from_slice::<TokenRecord>(&v) {
+        Ok(tok) => {
+          self.tokens.insert(tid, tok.clone());
+          Some(tok)
+        }
+        Err(e) => {
+          self.failed.borrow_mut().get_or_insert(e.into());
+          None
+        }
+      },
+      Ok(None) => None,
+      Err(e) => {
+        self.failed.borrow_mut().get_or_insert(e);
+        None
+      }
+    }
+  }
+  fn get_token_by_ticker(&mut self, ticker: &str) -> Option<u64> {
+    for tok in self.tokens.values() {
+      if tok.ticker == ticker {
+        return Some(tok.id);
+      }
+    }
+    match self.t.meta.get(tick_meta_key(ticker)) {
+      Ok(Some(v)) if v.len() == 8 => Some(u64::from_be_bytes(v.as_ref().try_into().unwrap())),
+      Ok(_) => None,
+      Err(e) => {
+        self.failed.borrow_mut().get_or_insert(e);
+        None
+      }
+    }
+  }
+  fn token_count(&mut self) -> u64 {
+    if let Some(n) = self.tok_count {
+      return n;
+    }
+    let n = match self.t.meta.get(K_TOK_COUNT) {
+      Ok(Some(v)) if v.len() == 8 => u64::from_be_bytes(v.as_ref().try_into().unwrap()),
+      Ok(_) => 0,
+      Err(e) => {
+        self.failed.borrow_mut().get_or_insert(e);
+        0
+      }
+    };
+    self.tok_count = Some(n);
+    n
+  }
+  fn put_token(&mut self, tok: TokenRecord) {
+    let cur = self.token_count();
+    if tok.id > cur {
+      self.tok_count = Some(tok.id);
+    }
+    let tid = tok.id;
+    self.tokens.insert(tid, tok);
+    self.tokens_dirty.insert(tid);
+  }
+  fn all_token_ids(&mut self) -> Vec<u64> {
+    let n = self.token_count();
+    (1..=n).collect()
+  }
+}
+
 /// The block as the rules read it: every transaction but the coinbase.
 fn txs_of(block: &RpcBlock) -> Result<Vec<(String, Vec<String>, Vec<Vec<u8>>, Vec<String>)>> {
   let mut out = Vec::new();
@@ -214,17 +460,34 @@ pub(crate) fn index_block(t: &Trees, p: &Params, c: &mut Counters, hashes: &mut 
     let v = t.meta.get(anchor_key(a)).ok()??;
     Some((v.get(..32)?.try_into().ok()?, u32::from_le_bytes(v.get(32..36)?.try_into().ok()?)))
   };
-  let mut ledger = StoreLedger { t, bal: HashMap::new(), stored_addr: HashMap::new(), seen_new: HashSet::new(), failed: RefCell::new(None) };
-  let mut events = Vec::new();
-  let mut block_claims = 0;
+  let mut ledger = StoreLedger {
+    t,
+    bal: HashMap::new(),
+    stored_addr: HashMap::new(),
+    seen_new: HashSet::new(),
+    tok_bal: HashMap::new(),
+    stored_tok_addr: HashMap::new(),
+    lp_bal: HashMap::new(),
+    stored_lp_addr: HashMap::new(),
+    tok_seen_new: HashSet::new(),
+    tokens: BTreeMap::new(),
+    tokens_dirty: BTreeSet::new(),
+    tok_count: None,
+    failed: RefCell::new(None),
+  };
+  let mut events: Vec<(Option<String>, Value, Vec<u64>)> = Vec::new();
+  let mut bs = BlockState::new();
   for (txid, inputs, outputs, addresses) in txs_of(block)? {
     let tx = Tx { txid: &txid, coinbase: false, inputs, outputs, addresses };
-    if let Some(ev) = rules.apply_tx(&mut next, &mut ledger, &tx, h, &mut block_claims, &lookup) {
-      events.push((Some(txid.clone()), ev));
+    if let Some((ev, touched)) = rules.apply_tx_any(&mut next, &mut ledger, &tx, h, &mut bs, &lookup) {
+      events.push((Some(txid.clone()), ev, touched));
     }
   }
   if let Some(ev) = rules.end_block(&mut next, h) {
-    events.push((None, ev));
+    events.push((None, ev, Vec::new()));
+  }
+  for (tid, ev) in rules.end_block_tokens(&mut ledger, h) {
+    events.push((None, ev, vec![tid]));
   }
   if let Some(e) = ledger.failed.into_inner() {
     return Err(e);
@@ -245,14 +508,65 @@ pub(crate) fn index_block(t: &Trees, p: &Params, c: &mut Counters, hashes: &mut 
       None => b.remove(&t.bal, op.as_bytes()),
     }
   }
+  for ((tid, op), v) in &ledger.tok_bal {
+    if let Some(old) = ledger.stored_tok_addr.get(&(*tid, op.clone())) {
+      if !old.is_empty() {
+        b.remove(&t.addr, tok_addr_key(old, *tid, op));
+        b.remove(&t.addr, tok_holder_key(*tid, old, op));
+      }
+    }
+    match v {
+      Some((amount, address)) => {
+        b.insert(&t.bal, tok_bal_key(op, *tid), bal_value(*amount, address));
+        if !address.is_empty() {
+          b.insert(&t.addr, tok_addr_key(address, *tid, op), amount.to_be_bytes());
+          b.insert(&t.addr, tok_holder_key(*tid, address, op), amount.to_be_bytes());
+        }
+      }
+      None => b.remove(&t.bal, tok_bal_key(op, *tid)),
+    }
+  }
+  for ((tid, op), v) in &ledger.lp_bal {
+    if let Some(old) = ledger.stored_lp_addr.get(&(*tid, op.clone())) {
+      if !old.is_empty() {
+        b.remove(&t.addr, lp_addr_key(old, *tid, op));
+      }
+    }
+    match v {
+      Some((amount, address)) => {
+        b.insert(&t.bal, lp_bal_key(op, *tid), bal_value(*amount, address));
+        if !address.is_empty() {
+          b.insert(&t.addr, lp_addr_key(address, *tid, op), amount.to_be_bytes());
+        }
+      }
+      None => b.remove(&t.bal, lp_bal_key(op, *tid)),
+    }
+  }
   for s in &ledger.seen_new {
     b.insert(&t.seen, s.as_slice(), h.to_be_bytes());
   }
-  for (i, (txid, ev)) in events.iter().enumerate() {
+  for (tid, s) in &ledger.tok_seen_new {
+    b.insert(&t.seen, tok_seen_key(*tid, s), h.to_be_bytes());
+  }
+  for &tid in &ledger.tokens_dirty {
+    if let Some(tok) = ledger.tokens.get(&tid) {
+      b.insert(&t.meta, tok_meta_key(tid), serde_json::to_vec(tok)?);
+      b.insert(&t.meta, tick_meta_key(&tok.ticker), tid.to_be_bytes());
+    }
+  }
+  if let Some(n) = ledger.tok_count {
+    if !ledger.tokens_dirty.is_empty() {
+      b.insert(&t.meta, K_TOK_COUNT, n.to_be_bytes());
+    }
+  }
+  for (i, (txid, ev, touched)) in events.iter().enumerate() {
     let k = ev_key(h, i as u32);
     b.insert(&t.ev, k.clone(), serde_json::to_vec(ev)?);
     if let Some(txid) = txid {
-      b.insert(&t.tx, txid.as_bytes(), k);
+      b.insert(&t.tx, txid.as_bytes(), k.clone());
+    }
+    for &tid in touched {
+      b.insert(&t.tx, tok_ev_key(tid, h, i as u32), k.clone());
     }
   }
   b.insert(&t.meta, K_COUNTERS, serde_json::to_vec(&next.to_json())?);
@@ -458,6 +772,9 @@ pub fn status(config: &Config) -> Result<Status> {
   let c = if launch.is_some() && ii::meta_u64(&t.meta, K_LAUNCH)? == launch { load_counters(&t)? } else { None };
   let (mut coins, mut supply, mut holders, mut last) = (0u64, 0u128, 0u64, String::new());
   t.addr.for_each_from(b"", |k, v| {
+    if k.first() == Some(&1) {
+      return Ok(true);
+    }
     let a = String::from_utf8_lossy(k.split(|b| *b == b'|').next().unwrap_or_default()).into_owned();
     if a != last {
       holders += 1;
@@ -466,7 +783,10 @@ pub fn status(config: &Config) -> Result<Status> {
     let _ = v;
     Ok(true)
   })?;
-  t.bal.for_each_from(b"", |_, v| {
+  t.bal.for_each_from(b"", |k, v| {
+    if k.starts_with(b"t|") || k.starts_with(b"l|") {
+      return Ok(true);
+    }
     coins += 1;
     supply += read_bal(v).map_or(0, |(a, _)| a as u128);
     Ok(true)
@@ -573,6 +893,9 @@ pub fn holders(config: &Config, limit: usize) -> Result<Vec<(String, String)>> {
   let t = read_trees(config)?;
   let mut by: HashMap<String, u128> = HashMap::new();
   t.addr.for_each_from(b"", |k, v| {
+    if k.first() == Some(&1) {
+      return Ok(true);
+    }
     let a = String::from_utf8_lossy(k.split(|b| *b == b'|').next().unwrap_or_default()).into_owned();
     *by.entry(a).or_default() += u64::from_be_bytes(v.try_into().unwrap_or([0; 8])) as u128;
     Ok(true)
@@ -587,4 +910,359 @@ pub fn holders(config: &Config, limit: usize) -> Result<Vec<(String, String)>> {
 pub(crate) fn work_on(db: &store::Db, outpoints: &[&str]) -> Result<Vec<u64>> {
   let tree = db.open_tree("dogepow_bal")?;
   Ok(tree.multi_get(outpoints)?.into_iter().map(|v| v.and_then(|v| read_bal(&v)).map_or(0, |(a, _)| a)).collect())
+}
+
+// ---------------------------------------------------------------------------
+// Multi-token API reads
+
+fn load_token(t: &Trees, tid: u64) -> Result<Option<TokenRecord>> {
+  Ok(match t.meta.get(tok_meta_key(tid))? {
+    Some(v) => Some(serde_json::from_slice(&v)?),
+    None => None,
+  })
+}
+
+fn resolve_token_id(t: &Trees, id_or_ticker: &str) -> Result<Option<u64>> {
+  let s = id_or_ticker.trim();
+  if s == "0" || s.eq_ignore_ascii_case("WORK") {
+    return Ok(Some(0));
+  }
+  if let Ok(n) = s.parse::<u64>() {
+    if n >= 1 && t.meta.get(tok_meta_key(n))?.is_some() {
+      return Ok(Some(n));
+    }
+    return Ok(None);
+  }
+  let up = s.to_ascii_uppercase();
+  Ok(match t.meta.get(tick_meta_key(&up))? {
+    Some(v) if v.len() == 8 => Some(u64::from_be_bytes(v.as_ref().try_into().unwrap())),
+    _ => None,
+  })
+}
+
+fn count_token_holders(t: &Trees, tid: u64) -> Result<u64> {
+  let prefix = [b"h|".as_slice(), &tid.to_be_bytes(), b"|".as_slice()].concat();
+  let mut count = 0u64;
+  let mut last = String::new();
+  t.addr.for_each_prefix(&prefix, |k, _| {
+    let rest = &k[prefix.len()..];
+    let a = String::from_utf8_lossy(rest.split(|b| *b == b'|').next().unwrap_or_default()).into_owned();
+    if a != last {
+      count += 1;
+      last = a;
+    }
+    Ok(true)
+  })?;
+  Ok(count)
+}
+
+fn token_api_json(tok: &TokenRecord, holders: u64) -> Value {
+  let bits = tok.target_bits.last().copied().unwrap_or(0);
+  let target = bits_to_target(bits);
+  let supply = tok.minted.saturating_sub(tok.burned);
+  let price_work = if tok.pool_open && tok.pool_token > 0 {
+    let w = tok.pool_work as f64 / 1e8;
+    let k = tok.pool_token as f64 / 10f64.powi(tok.divisibility as i32);
+    if k > 0.0 { Some(w / k) } else { None }
+  } else {
+    None
+  };
+  json!({
+    "id": tok.id,
+    "ticker": tok.ticker,
+    "divisibility": tok.divisibility,
+    "perClaim": tok.per_claim.to_string(),
+    "maxClaims": tok.max_claims,
+    "claims": tok.claims,
+    "minted": tok.minted.to_string(),
+    "burned": tok.burned.to_string(),
+    "supply": supply.to_string(),
+    "holders": holders,
+    "startDifficulty": tok.start_difficulty,
+    "difficulty": difficulty_of(bits),
+    "targetHex": target.to_hex256(),
+    "compactBits": format!("{bits:08x}"),
+    "halvingClaims": tok.halving_claims,
+    "claimWork": tok.claim_work.to_string(),
+    "deployHeight": tok.deploy_height,
+    "deployTxid": tok.deploy_txid,
+    "deployCost": tok.deploy_cost.to_string(),
+    "pool": {
+      "open": tok.pool_open,
+      "workReserve": tok.pool_work.to_string(),
+      "tokenReserve": tok.pool_token.to_string(),
+      "lpTotal": tok.lp_total.to_string(),
+      "lockedLp": tok.locked_lp.to_string(),
+      "feeBps": 100,
+      "priceWork": price_work,
+    }
+  })
+}
+
+fn work_api_json(config: &Config) -> Result<Value> {
+  let s = status(config)?;
+  let bits = s.next_bits.as_deref().and_then(|h| u32::from_str_radix(h, 16).ok()).unwrap_or(0);
+  let target = bits_to_target(bits);
+  let launch = s.launch.unwrap_or(0);
+  let p = Params::mainnet(launch);
+  Ok(json!({
+    "id": 0,
+    "ticker": "WORK",
+    "divisibility": 8,
+    "perClaim": p.reward.to_string(),
+    "maxClaims": 0,
+    "claims": s.claims,
+    "minted": s.minted,
+    "burned": s.burned,
+    "supply": s.supply,
+    "holders": s.holders,
+    "startDifficulty": 1_000_000u64,
+    "difficulty": s.next_difficulty.unwrap_or(0.0),
+    "targetHex": target.to_hex256(),
+    "compactBits": format!("{bits:08x}"),
+    "halvingClaims": p.halving,
+    "claimWork": "0",
+    "deployHeight": launch,
+    "deployTxid": Value::Null,
+    "deployCost": "0",
+    "pool": {
+      "open": false,
+      "workReserve": "0",
+      "tokenReserve": "0",
+      "lpTotal": "0",
+      "lockedLp": "0",
+      "feeBps": 100,
+      "priceWork": Value::Null,
+    }
+  }))
+}
+
+pub fn tokens(config: &Config, q: Option<&str>, sort: &str, limit: usize, offset: usize) -> Result<(Vec<Value>, usize)> {
+  let t = read_trees(config)?;
+  let count = match t.meta.get(K_TOK_COUNT)? {
+    Some(v) if v.len() == 8 => u64::from_be_bytes(v.as_ref().try_into().unwrap()),
+    _ => 0,
+  };
+  let q_up = q.map(|s| s.trim().to_ascii_uppercase()).filter(|s| !s.is_empty());
+  let mut rows: Vec<(TokenRecord, u64)> = Vec::new();
+  for tid in 1..=count {
+    let Some(tok) = load_token(&t, tid)? else { continue };
+    if let Some(ref pat) = q_up {
+      if !tok.ticker.contains(pat.as_str()) && tok.id.to_string() != *pat {
+        continue;
+      }
+    }
+    let h = count_token_holders(&t, tid)?;
+    rows.push((tok, h));
+  }
+  match sort {
+    "newest" => rows.sort_by(|a, b| b.0.deploy_height.cmp(&a.0.deploy_height).then(b.0.id.cmp(&a.0.id))),
+    "oldest" => rows.sort_by(|a, b| a.0.deploy_height.cmp(&b.0.deploy_height).then(a.0.id.cmp(&b.0.id))),
+    "claims" => rows.sort_by(|a, b| b.0.claims.cmp(&a.0.claims).then(a.0.id.cmp(&b.0.id))),
+    "progress" => rows.sort_by(|a, b| {
+      let pa = if a.0.max_claims > 0 { a.0.claims as f64 / a.0.max_claims as f64 } else { 0.0 };
+      let pb = if b.0.max_claims > 0 { b.0.claims as f64 / b.0.max_claims as f64 } else { 0.0 };
+      pb.partial_cmp(&pa).unwrap_or(std::cmp::Ordering::Equal).then(a.0.id.cmp(&b.0.id))
+    }),
+    _ => rows.sort_by(|a, b| b.1.cmp(&a.1).then(b.0.claims.cmp(&a.0.claims)).then(a.0.id.cmp(&b.0.id))),
+  }
+  let total = rows.len();
+  let page = rows.into_iter().skip(offset).take(limit).map(|(tok, h)| token_api_json(&tok, h)).collect();
+  Ok((page, total))
+}
+
+pub fn token(config: &Config, id_or_ticker: &str) -> Result<Option<Value>> {
+  let t = read_trees(config)?;
+  let Some(tid) = resolve_token_id(&t, id_or_ticker)? else { return Ok(None) };
+  if tid == 0 {
+    return Ok(Some(work_api_json(config)?));
+  }
+  let Some(tok) = load_token(&t, tid)? else { return Ok(None) };
+  let h = count_token_holders(&t, tid)?;
+  Ok(Some(token_api_json(&tok, h)))
+}
+
+pub fn token_holders(config: &Config, id_or_ticker: &str, limit: usize, offset: usize) -> Result<Option<(Vec<(String, String)>, usize)>> {
+  let t = read_trees(config)?;
+  let Some(tid) = resolve_token_id(&t, id_or_ticker)? else { return Ok(None) };
+  if tid == 0 {
+    let mut by: HashMap<String, u128> = HashMap::new();
+    t.addr.for_each_from(b"", |k, v| {
+      if k.first() == Some(&1) {
+        return Ok(true);
+      }
+      let a = String::from_utf8_lossy(k.split(|b| *b == b'|').next().unwrap_or_default()).into_owned();
+      *by.entry(a).or_default() += u64::from_be_bytes(v.try_into().unwrap_or([0; 8])) as u128;
+      Ok(true)
+    })?;
+    let mut v: Vec<_> = by.into_iter().collect();
+    v.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    let total = v.len();
+    let page = v.into_iter().skip(offset).take(limit).map(|(a, n)| (a, n.to_string())).collect();
+    return Ok(Some((page, total)));
+  }
+  let prefix = [b"h|".as_slice(), &tid.to_be_bytes(), b"|".as_slice()].concat();
+  let mut by: HashMap<String, u128> = HashMap::new();
+  t.addr.for_each_prefix(&prefix, |k, v| {
+    let rest = &k[prefix.len()..];
+    let a = String::from_utf8_lossy(rest.split(|b| *b == b'|').next().unwrap_or_default()).into_owned();
+    *by.entry(a).or_default() += u64::from_be_bytes(v.try_into().unwrap_or([0; 8])) as u128;
+    Ok(true)
+  })?;
+  let mut v: Vec<_> = by.into_iter().collect();
+  v.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+  let total = v.len();
+  let page = v.into_iter().skip(offset).take(limit).map(|(a, n)| (a, n.to_string())).collect();
+  Ok(Some((page, total)))
+}
+
+pub fn token_activity(config: &Config, id_or_ticker: &str, limit: usize, offset: usize) -> Result<Option<(Vec<Value>, usize)>> {
+  let t = read_trees(config)?;
+  let Some(tid) = resolve_token_id(&t, id_or_ticker)? else { return Ok(None) };
+  if tid == 0 {
+    return Ok(Some(activity(config, offset, limit, false)?));
+  }
+  let prefix = [b"e|".as_slice(), &tid.to_be_bytes()].concat();
+  let mut keys: Vec<Vec<u8>> = Vec::new();
+  t.tx.for_each_prefix(&prefix, |_, v| {
+    keys.push(v.to_vec());
+    Ok(true)
+  })?;
+  keys.reverse();
+  let total = keys.len();
+  let mut out = Vec::new();
+  for k in keys.into_iter().skip(offset).take(limit) {
+    if let Some(raw) = t.ev.get(&k)? {
+      out.push(serde_json::from_slice(&raw).unwrap_or(Value::Null));
+    }
+  }
+  Ok(Some((out, total)))
+}
+
+pub fn token_target(config: &Config, id_or_ticker: &str, height: u64) -> Result<Option<Value>> {
+  let Some(launch) = launch_height() else { return Ok(None) };
+  let t = read_trees(config)?;
+  let Some(tid) = resolve_token_id(&t, id_or_ticker)? else { return Ok(None) };
+  let p = Params::mainnet(launch);
+  let rules = Rules { p: &p };
+  let (ticker, bits, claim_work) = if tid == 0 {
+    let c = load_counters(&t)?.unwrap_or_else(|| Counters::new(&p));
+    let Some(target) = rules.target_for_anchor(&c, height) else { return Ok(None) };
+    ("WORK".to_string(), target_to_bits(&target), 0u64)
+  } else {
+    let Some(tok) = load_token(&t, tid)? else { return Ok(None) };
+    let Some(target) = rules.tok_target_for_anchor(&tok, height) else { return Ok(None) };
+    (tok.ticker, target_to_bits(&target), tok.claim_work)
+  };
+  let target = bits_to_target(bits);
+  let (anchor_hash, anchor_time) = match t.meta.get(anchor_key(height))? {
+    Some(v) if v.len() >= 36 => {
+      let mut h: [u8; 32] = v[..32].try_into().unwrap();
+      h.reverse();
+      let tm = u32::from_le_bytes(v[32..36].try_into().unwrap());
+      (Some(hex::encode(h)), Some(tm))
+    }
+    _ => (None, None),
+  };
+  Ok(Some(json!({
+    "tokenId": tid,
+    "ticker": ticker,
+    "height": height,
+    "difficulty": difficulty_of(bits),
+    "targetHex": target.to_hex256(),
+    "compactBits": format!("{bits:08x}"),
+    "anchorHeight": height,
+    "anchorHash": anchor_hash,
+    "anchorTime": anchor_time,
+    "claimWork": claim_work.to_string(),
+    "claimsInBlock": 0,
+    "maxPerBlock": p.max_per_block,
+  })))
+}
+
+pub fn address_assets(config: &Config, address: &str) -> Result<(Vec<Value>, Vec<Value>)> {
+  let t = read_trees(config)?;
+  let t_prefix = format!("t|{address}|").into_bytes();
+  let mut by_tok: BTreeMap<u64, u128> = BTreeMap::new();
+  t.addr.for_each_prefix(&t_prefix, |k, v| {
+    if k.len() >= t_prefix.len() + 8 {
+      let tid = u64::from_be_bytes(k[t_prefix.len()..t_prefix.len() + 8].try_into().unwrap());
+      *by_tok.entry(tid).or_default() += u64::from_be_bytes(v.try_into().unwrap_or([0; 8])) as u128;
+    }
+    Ok(true)
+  })?;
+  let mut tokens_out = Vec::new();
+  for (tid, bal) in by_tok {
+    if bal == 0 { continue; }
+    let tok = load_token(&t, tid)?;
+    tokens_out.push(json!({
+      "id": tid,
+      "ticker": tok.as_ref().map(|x| x.ticker.as_str()).unwrap_or(""),
+      "divisibility": tok.as_ref().map(|x| x.divisibility).unwrap_or(0),
+      "balance": bal.to_string(),
+    }));
+  }
+  let l_prefix = format!("l|{address}|").into_bytes();
+  let mut by_lp: BTreeMap<u64, u128> = BTreeMap::new();
+  t.addr.for_each_prefix(&l_prefix, |k, v| {
+    if k.len() >= l_prefix.len() + 8 {
+      let tid = u64::from_be_bytes(k[l_prefix.len()..l_prefix.len() + 8].try_into().unwrap());
+      *by_lp.entry(tid).or_default() += u64::from_be_bytes(v.try_into().unwrap_or([0; 8])) as u128;
+    }
+    Ok(true)
+  })?;
+  let mut lp_out = Vec::new();
+  for (tid, bal) in by_lp {
+    if bal == 0 { continue; }
+    let tok = load_token(&t, tid)?;
+    lp_out.push(json!({
+      "tokenId": tid,
+      "ticker": tok.as_ref().map(|x| x.ticker.as_str()).unwrap_or(""),
+      "balance": bal.to_string(),
+    }));
+  }
+  Ok((tokens_out, lp_out))
+}
+
+pub fn output_assets(config: &Config, txid: &str, vout: u32) -> Result<(Vec<Value>, Vec<Value>)> {
+  let t = read_trees(config)?;
+  let op = format!("{txid}:{vout}");
+  let tp = tok_bal_prefix(&op);
+  let mut tokens_out = Vec::new();
+  t.bal.for_each_prefix(&tp, |k, v| {
+    if k.len() == tp.len() + 8 {
+      let tid = u64::from_be_bytes(k[tp.len()..].try_into().unwrap());
+      if let Some((amt, _)) = read_bal(v) {
+        if amt > 0 {
+          let tok = load_token(&t, tid)?;
+          tokens_out.push(json!({
+            "id": tid,
+            "ticker": tok.as_ref().map(|x| x.ticker.as_str()).unwrap_or(""),
+            "divisibility": tok.as_ref().map(|x| x.divisibility).unwrap_or(0),
+            "balance": amt.to_string(),
+          }));
+        }
+      }
+    }
+    Ok(true)
+  })?;
+  let lp = lp_bal_prefix(&op);
+  let mut lp_out = Vec::new();
+  t.bal.for_each_prefix(&lp, |k, v| {
+    if k.len() == lp.len() + 8 {
+      let tid = u64::from_be_bytes(k[lp.len()..].try_into().unwrap());
+      if let Some((amt, _)) = read_bal(v) {
+        if amt > 0 {
+          let tok = load_token(&t, tid)?;
+          lp_out.push(json!({
+            "tokenId": tid,
+            "ticker": tok.as_ref().map(|x| x.ticker.as_str()).unwrap_or(""),
+            "balance": amt.to_string(),
+          }));
+        }
+      }
+    }
+    Ok(true)
+  })?;
+  Ok((tokens_out, lp_out))
 }
