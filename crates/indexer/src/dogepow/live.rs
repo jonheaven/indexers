@@ -4,6 +4,7 @@
 //! Mainnet launches at block [`MAINNET_LAUNCH`] (SPEC §2, set 2026-12-17); `DOGEPOW_LAUNCH` overrides
 //! it (`off` switches the index off).
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Duration;
 
@@ -12,14 +13,14 @@ use dogeord_core::Config;
 use serde::Serialize;
 use serde_json::{Value, json};
 use tokio::time::sleep;
-use tracing::{info, warn};
+use tracing::{error, info, warn};
 
 use super::core::*;
 use crate::insc_index as ii;
 use crate::store::{self, Batch, Tree};
 use crate::{RpcBlock, indexer_rpc_client};
 
-/// Blocks of undo kept; also how many block hashes and times are remembered for anchors.
+/// Blocks of undo kept; a reorg deeper than this cannot be taken back automatically.
 pub const KEEP: u64 = 30;
 const K_COUNTERS: &[u8] = b"counters";
 const K_HASHES: &[u8] = b"hashes";
@@ -114,7 +115,8 @@ struct StoreLedger<'a> {
   /// Address each coin read from the store was indexed under, to drop its holder entry.
   stored_addr: HashMap<String, String>,
   seen_new: HashSet<[u8; 32]>,
-  failed: Option<anyhow::Error>,
+  /// Set by a failed store read; `seen` takes `&self`, hence the cell.
+  failed: RefCell<Option<anyhow::Error>>,
 }
 
 impl StoreLedger<'_> {
@@ -132,7 +134,7 @@ impl StoreLedger<'_> {
       }
       Ok(None) => None,
       Err(e) => {
-        self.failed.get_or_insert(e);
+        self.failed.borrow_mut().get_or_insert(e);
         None
       }
     }
@@ -152,7 +154,17 @@ impl Ledger for StoreLedger<'_> {
     self.bal.insert(op.to_string(), Some((cur + amount, address.to_string())));
   }
   fn seen(&self, h: &[u8; 32]) -> bool {
-    self.seen_new.contains(h) || self.t.seen.get(h).ok().flatten().is_some()
+    if self.seen_new.contains(h) {
+      return true;
+    }
+    match self.t.seen.get(h) {
+      Ok(v) => v.is_some(),
+      // A failed read must fail the block (it is retried), never pass as "not claimed yet".
+      Err(e) => {
+        self.failed.borrow_mut().get_or_insert(e);
+        true
+      }
+    }
   }
   fn mark_seen(&mut self, h: [u8; 32]) {
     self.seen_new.insert(h);
@@ -202,7 +214,7 @@ pub(crate) fn index_block(t: &Trees, p: &Params, c: &mut Counters, hashes: &mut 
     let v = t.meta.get(anchor_key(a)).ok()??;
     Some((v.get(..32)?.try_into().ok()?, u32::from_le_bytes(v.get(32..36)?.try_into().ok()?)))
   };
-  let mut ledger = StoreLedger { t, bal: HashMap::new(), stored_addr: HashMap::new(), seen_new: HashSet::new(), failed: None };
+  let mut ledger = StoreLedger { t, bal: HashMap::new(), stored_addr: HashMap::new(), seen_new: HashSet::new(), failed: RefCell::new(None) };
   let mut events = Vec::new();
   let mut block_claims = 0;
   for (txid, inputs, outputs, addresses) in txs_of(block)? {
@@ -214,7 +226,7 @@ pub(crate) fn index_block(t: &Trees, p: &Params, c: &mut Counters, hashes: &mut 
   if let Some(ev) = rules.end_block(&mut next, h) {
     events.push((None, ev));
   }
-  if let Some(e) = ledger.failed {
+  if let Some(e) = ledger.failed.into_inner() {
     return Err(e);
   }
 
@@ -265,6 +277,17 @@ pub(crate) fn index_block(t: &Trees, p: &Params, c: &mut Counters, hashes: &mut 
   Ok(events.len())
 }
 
+/// Why block `h` can't be taken back: its undo record is gone (only the last [`KEEP`] are kept),
+/// or `None` when the undo is stored. A failed store read is returned as the error.
+pub(crate) fn undo_missing(t: &Trees, h: u64) -> Result<Option<String>> {
+  Ok(match t.meta.get(undo_key(h))? {
+    Some(_) => None,
+    None => Some(format!(
+      "dogepow: no undo for block {h}: the chain reorganized deeper than the {KEEP} blocks of undo kept. The DogePoW index is left as it is and waits; it needs a manual resync from the launch block"
+    )),
+  })
+}
+
 /// Take block `h` back (it must be the last one applied).
 pub(crate) fn undo_block(t: &Trees, h: u64) -> Result<()> {
   let raw = t.meta.get(undo_key(h))?.with_context(|| format!("dogepow: no undo for block {h}"))?;
@@ -295,6 +318,32 @@ fn reset(t: &Trees) -> Result<()> {
   Ok(())
 }
 
+/// Whether the node's block at `height` is no longer the block this index applied there.
+pub(crate) fn tip_replaced(hashes: &Hashes, height: u64, canonical: &str) -> bool {
+  matches!(hashes.back(), Some((h, hash, _)) if *h == height && hash != canonical)
+}
+
+/// Take block `h` back after a reorg. Returns false, having logged why and waited, when it can't be
+/// taken back: a reorg deeper than [`KEEP`] blocks (nothing is changed or reset; the index waits for a
+/// manual resync), or a transient store error (tried again). Never ends the index task.
+async fn take_back(t: &Trees, h: u64) -> Result<bool> {
+  match tokio::task::block_in_place(|| undo_missing(t, h))? {
+    Some(why) => {
+      error!("{why}");
+      sleep(Duration::from_secs(60)).await;
+      Ok(false)
+    }
+    None => match tokio::task::block_in_place(|| undo_block(t, h)) {
+      Ok(()) => Ok(true),
+      Err(e) => {
+        warn!("dogepow: taking block {h} back failed, trying again: {e:#}");
+        sleep(Duration::from_secs(10)).await;
+        Ok(false)
+      }
+    },
+  }
+}
+
 pub async fn run_dogepow_index(config: Config) -> Result<()> {
   let Some(launch) = launch_height() else {
     info!("dogepow: switched off (DOGEPOW_LAUNCH=off), nothing to index");
@@ -317,6 +366,26 @@ pub async fn run_dogepow_index(config: Config) -> Result<()> {
     let indexed = ii::meta_u64(&t.main_meta, b"indexed_height")?.unwrap_or(0);
     let h = c.height + 1;
     if h > indexed {
+      // At the tip: the last block applied may itself have been replaced by another block of the
+      // same height (a reorg to a chain of the same length), before any block h arrives.
+      if let Some((th, _, _)) = hashes.back().cloned()
+        && th == c.height
+        && th >= launch
+      {
+        match crate::repair::fetch_block(client, &config, th).await {
+          Ok(tip) if tip_replaced(&hashes, th, &tip.hash) => {
+            if take_back(&t, th).await? {
+              c = load_counters(&t)?.unwrap_or_else(|| Counters::new(&p));
+              hashes = load_hashes(&t)?;
+              warn!("dogepow: reorg at the tip, block {th} taken back");
+              // the new canonical block at th is applied on the next pass (after the main index has it)
+            }
+            continue;
+          }
+          Ok(_) => {}
+          Err(e) => warn!("dogepow: checking the tip block {th}: {e:#}"),
+        }
+      }
       sleep(Duration::from_secs(2)).await;
       continue;
     }
@@ -333,10 +402,11 @@ pub async fn run_dogepow_index(config: Config) -> Result<()> {
       && block.previousblockhash.as_deref() != Some(phash.as_str())
     {
       let back = *ph;
-      tokio::task::block_in_place(|| undo_block(&t, back))?;
-      c = load_counters(&t)?.unwrap_or_else(|| Counters::new(&p));
-      hashes = load_hashes(&t)?;
-      warn!("dogepow: reorg, block {back} taken back");
+      if take_back(&t, back).await? {
+        c = load_counters(&t)?.unwrap_or_else(|| Counters::new(&p));
+        hashes = load_hashes(&t)?;
+        warn!("dogepow: reorg, block {back} taken back");
+      }
       continue;
     }
     match tokio::task::block_in_place(|| index_block(&t, &p, &mut c, &mut hashes, h, &block)) {

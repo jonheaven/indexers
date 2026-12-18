@@ -209,3 +209,115 @@ fn regtest_live_store_and_undo() {
   assert_eq!(snapshot(&t), before, "undo then redo gives the same state");
   println!("live store: {} blocks, {} claims, balances match the reference; {back} blocks undone and redone identically", blocks.len(), c.claims);
 }
+
+// ---------- hardening (2026-12-18) ----------
+
+#[test]
+fn u320_ordering_follows_the_value_across_limbs() {
+  let lo = U320::from_u64(5);
+  let hi_limb = U320::one_shl(64); // limb 1 = 1, limb 0 = 0: larger, though its lowest limb is smaller
+  assert!(lo < hi_limb && hi_limb > lo && lo <= hi_limb && hi_limb >= lo);
+  assert!(lo.lt(&hi_limb) && !hi_limb.le(&lo));
+  let top = U320::one_shl(256);
+  let below = U320::one_shl(255);
+  assert!(below < top && top > below);
+  assert_eq!(std::cmp::min(lo, hi_limb), lo);
+  assert_eq!(std::cmp::max(lo, hi_limb), hi_limb);
+  assert_eq!(lo.min(hi_limb), lo);
+  assert_eq!(hi_limb.max(lo), hi_limb);
+  let mut v = vec![top, lo, below, hi_limb, U320::default()];
+  v.sort();
+  assert_eq!(v, vec![U320::default(), lo, hi_limb, below, top]);
+  assert_eq!(lo.cmp(&lo), std::cmp::Ordering::Equal);
+  // the difficulty-1 target and a start target keep their order
+  assert!(diff1().div_u64(1_000_000) < diff1());
+}
+
+fn p2pkh(h160: u8) -> Vec<u8> {
+  let mut s = vec![0x76, 0xA9, 0x14];
+  s.extend_from_slice(&[h160; 20]);
+  s.extend_from_slice(&[0x88, 0xAC]);
+  s
+}
+
+#[test]
+fn coinbase_transactions_never_move_work() {
+  let p = Params::regtest(200);
+  let rules = Rules { p: &p };
+  let mut ledger = MemLedger::default();
+  ledger.balances.insert("aa:0".into(), 500);
+  let tx = |coinbase: bool| Tx {
+    txid: "bb",
+    coinbase,
+    inputs: vec!["aa:0".into()],
+    outputs: vec![p2pkh(1)],
+    addresses: vec!["mAddr".into()],
+  };
+  let no_anchor = |_: u64| None;
+  let mut c = Counters::new(&p);
+  let mut block_claims = 0;
+  // the same transaction moves the WORK when it is not a coinbase ...
+  let mut probe = ledger.clone();
+  assert!(rules.apply_tx(&mut c, &mut probe, &tx(false), 200, &mut block_claims, &no_anchor).is_some());
+  assert_eq!(probe.balances.get("bb:0"), Some(&500));
+  // ... and is ignored entirely as a coinbase
+  let before = ledger.balances.clone();
+  assert_eq!(rules.apply_tx(&mut c, &mut ledger, &tx(true), 200, &mut block_claims, &no_anchor), None);
+  assert_eq!(ledger.balances, before);
+  assert_eq!((c.claims, block_claims), (0, 0));
+}
+
+#[test]
+fn end_block_below_launch_never_ends_an_epoch() {
+  for launch in [1u64, 200] {
+    let p = Params::regtest(launch);
+    let rules = Rules { p: &p };
+    let mut c = Counters::new(&p);
+    let bits = c.target_bits.clone();
+    for h in 0..launch.saturating_sub(1) {
+      assert_eq!(rules.end_block(&mut c, h), None, "height {h} below launch {launch}");
+      assert_eq!(c.target_bits, bits);
+    }
+    // the last block of epoch 0 still closes it, as before
+    let mut c = Counters::new(&p);
+    assert!(rules.end_block(&mut c, launch + p.epoch - 1).is_some());
+  }
+}
+
+#[test]
+fn store_reads_and_deep_reorgs_fail_loudly() {
+  use super::live::{self, Trees};
+  let db = crate::store::Db::temporary().unwrap();
+  let t = Trees::open(&db).unwrap();
+  let p = Params::regtest(200);
+  let mut c = Counters::new(&p);
+  let mut hashes = std::collections::VecDeque::new();
+  // a block with no undo stored (as after a reorg deeper than KEEP) is reported, and nothing changes
+  let cb = serde_json::json!({"txid": "00", "vin": [{"coinbase": "00"}], "vout": []});
+  for h in 200..203u64 {
+    let b: crate::RpcBlock = serde_json::from_value(serde_json::json!({
+      "hash": format!("{:064x}", h), "height": h, "time": 1_700_000_000u64 + h, "tx": [cb.clone()]
+    }))
+    .unwrap();
+    live::index_block(&t, &p, &mut c, &mut hashes, h, &b).unwrap();
+  }
+  for h in 200..203u64 {
+    assert!(live::undo_missing(&t, h).unwrap().is_none(), "undo for {h} is stored");
+  }
+  let why = live::undo_missing(&t, 150).unwrap().expect("no undo for a block long gone");
+  assert!(why.contains("deeper than"), "{why}");
+  // taking the last block back still works and restores the height before it
+  live::undo_block(&t, 202).unwrap();
+  assert_eq!(live::load_counters(&t).unwrap().unwrap().height, 201);
+  assert!(live::undo_missing(&t, 202).unwrap().is_some(), "its undo is used up");
+}
+
+#[test]
+fn tip_check_spots_a_replaced_tip() {
+  use super::live::tip_replaced;
+  let hashes: std::collections::VecDeque<(u64, String, u32)> = [(9, "aa".to_string(), 0), (10, "bb".to_string(), 0)].into();
+  assert!(!tip_replaced(&hashes, 10, "bb"), "same hash: no reorg");
+  assert!(tip_replaced(&hashes, 10, "cc"), "another block at the same height: reorg");
+  assert!(!tip_replaced(&hashes, 11, "cc"), "not the height of the last block applied");
+  assert!(!tip_replaced(&Default::default(), 10, "cc"), "nothing applied yet");
+}

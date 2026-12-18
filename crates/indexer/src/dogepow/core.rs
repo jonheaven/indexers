@@ -20,8 +20,22 @@ const COINB2: u8 = 0x00;
 // ---------- 256-bit targets ----------
 
 /// Unsigned 320-bit integer, little-endian limbs: wide enough for `target × epoch_claims`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 pub struct U320([u64; 5]);
+
+// Ordered by value, not by the little-endian limbs (which would compare the lowest limb first),
+// so `<`, `<=`, `cmp`, `Ord::min`/`max` and sorting agree with [`U320::lt`]/[`U320::le`].
+impl Ord for U320 {
+  fn cmp(&self, o: &Self) -> std::cmp::Ordering {
+    self.cmp_key().cmp(&o.cmp_key())
+  }
+}
+
+impl PartialOrd for U320 {
+  fn partial_cmp(&self, o: &Self) -> Option<std::cmp::Ordering> {
+    Some(self.cmp(o))
+  }
+}
 
 impl U320 {
   pub const fn from_u64(v: u64) -> Self {
@@ -522,6 +536,10 @@ impl<'p> Rules<'p> {
 
   /// One transaction. Returns its event (SPEC §4, §6), or None when it touched no WORK.
   pub fn apply_tx(&self, c: &mut Counters, ledger: &mut impl Ledger, tx: &Tx, height: u64, block_claims: &mut u64, anchor: &AnchorLookup) -> Option<Value> {
+    // A coinbase creates coins and spends nothing; the live index never passes one here, and neither may move WORK.
+    if tx.coinbase {
+      return None;
+    }
     let held: u64 = tx.inputs.iter().map(|op| ledger.take(op)).sum();
     let outs = &tx.outputs;
     let n_out = outs.len();
@@ -611,7 +629,11 @@ impl<'p> Rules<'p> {
   /// After the last transaction of block `h`: close the epoch if it ends here.
   pub fn end_block(&self, c: &mut Counters, h: u64) -> Option<Value> {
     c.height = h;
-    if (h + 1 - self.p.launch) % self.p.epoch != 0 {
+    // Below the launch height no epoch ends here (checked, so this can never underflow).
+    let Some(since) = h.checked_add(1).and_then(|n| n.checked_sub(self.p.launch)) else {
+      return None;
+    };
+    if since % self.p.epoch != 0 {
       return None;
     }
     let t = bits_to_target(*c.target_bits.last().unwrap());
