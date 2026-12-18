@@ -28,7 +28,7 @@ const K_HASHES: &[u8] = b"hashes";
 const K_LAUNCH: &[u8] = b"launch";
 
 /// SPEC §2 LAUNCH_HEIGHT on mainnet: the first block that may be an anchor.
-pub const MAINNET_LAUNCH: u64 = 6_504_856;
+pub const MAINNET_LAUNCH: u64 = 6_505_000;
 
 /// The launch height the explorer runs with: [`MAINNET_LAUNCH`], unless `DOGEPOW_LAUNCH` names
 /// another block or says `off`.

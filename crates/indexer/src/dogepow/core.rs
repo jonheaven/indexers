@@ -218,7 +218,7 @@ impl Params {
       max_per_block: 20,
       start_target: diff1().div_u64(1_000_000),
       max_target: diff1(),
-      reward: 1_000 * 100_000_000,
+      reward: 100 * 100_000_000,
       halving: 210_000,
       anchor_window: 10_080,
     }
@@ -233,7 +233,7 @@ impl Params {
       max_per_block: 20,
       start_target: U320::one_shl(236),
       max_target: U320::default(), // set just below: (1 << 252) - 1, as in the reference
-      reward: 1_000 * 100_000_000,
+      reward: 100 * 100_000_000,
       halving: 50,
       anchor_window: 30,
     }

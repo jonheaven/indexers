@@ -208,7 +208,7 @@ async fn run() -> Result<()> {
   });
 
   // DogePoW (github.com/thedoginalsexplorer/dogepow): WORK, a token mined with SHA-256 proof of
-  // work, from mainnet launch block 6,504,856. DOGEPOW_LAUNCH=<height> overrides it, `off` stops it.
+  // work, from mainnet launch block 6,505,000. DOGEPOW_LAUNCH=<height> overrides it, `off` stops it.
   let c = cfg.clone();
   tokio::spawn(async move {
     loop {
