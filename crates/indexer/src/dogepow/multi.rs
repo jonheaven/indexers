@@ -21,11 +21,11 @@ pub const TOKEN_DOMAIN: &[u8] = b"dogepow-token";
 /// Tiered WORK cost locked into a token's initial pool when deployed (SPEC section 10).
 pub fn deploy_cost(ticker_len: usize) -> u64 {
   let work = match ticker_len {
-    1 => 10_000,
-    2 => 5_000,
-    3 => 1_000,
-    4 => 500,
-    _ => 100,
+    1 => 1_000,
+    2 => 500,
+    3 => 100,
+    4 => 50,
+    _ => 10,
   };
   work * 100_000_000
 }
