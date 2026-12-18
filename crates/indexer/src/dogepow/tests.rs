@@ -151,6 +151,19 @@ fn regtest_live_store_and_undo() {
     want["balances"].as_object().unwrap().iter().map(|(k, v)| (k.clone(), v.as_u64().unwrap())).collect();
   assert_eq!(got, want_bal, "store balances");
   assert_eq!(c.claims, want["summary"]["claims"].as_u64().unwrap());
+  // anchors kept in the store: exactly the blocks the next block may still anchor to
+  let last = h - 1;
+  let mut kept = Vec::new();
+  t.meta.for_each_from(b"anchor:", |k, v| {
+    if !k.starts_with(b"anchor:") {
+      return Ok(false);
+    }
+    assert_eq!(v.len(), 36, "anchor value is hash + time");
+    kept.push(u64::from_be_bytes(k[7..15].try_into().unwrap()));
+    Ok(true)
+  }).unwrap();
+  let first = (last + 1).saturating_sub(p.anchor_window).max(launch);
+  assert_eq!(kept, (first..=last).collect::<Vec<_>>(), "anchors kept");
   let before = snapshot(&t);
 
   let back = 8.min(blocks.len() as u64);
