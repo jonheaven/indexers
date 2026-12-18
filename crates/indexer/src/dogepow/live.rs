@@ -418,8 +418,10 @@ pub fn status(config: &Config) -> Result<Status> {
     next_difficulty: bits.map(difficulty_of),
     reward: c.as_ref().zip(params.as_ref()).map(|(c, p)| Rules { p }.reward(c.claims).to_string()),
     params: json!({
-      "epoch": 240, "per_block": 1, "max_per_block": 20, "start_difficulty": 100000, "decimals": 8,
-      "reward": "100000000000", "halving": 210000, "anchor_window": params.as_ref().map_or(0, |p| p.anchor_window), "time_window": TIME_WINDOW,
+      "epoch": params.as_ref().map_or(0, |p| p.epoch), "blocks_per_claim": params.as_ref().map_or(0, |p| p.blocks_per_claim),
+      "max_per_block": params.as_ref().map_or(0, |p| p.max_per_block), "start_difficulty": params.as_ref().map_or(0.0, |p| difficulty_of(target_to_bits(&p.start_target))), "decimals": 8,
+      "reward": params.as_ref().map_or(0, |p| p.reward).to_string(), "halving": params.as_ref().map_or(0, |p| p.halving),
+      "anchor_window": params.as_ref().map_or(0, |p| p.anchor_window), "time_window": TIME_WINDOW,
     }),
   })
 }

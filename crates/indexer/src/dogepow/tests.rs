@@ -1,6 +1,36 @@
 use super::core::*;
 
 #[test]
+fn mainnet_aims_for_one_claim_every_ten_blocks() {
+  let p = Params::mainnet(1000);
+  assert_eq!((p.epoch, p.blocks_per_claim, p.epoch % p.blocks_per_claim), (720, 10, 0));
+  assert_eq!(target_to_bits(&p.start_target), target_to_bits(&diff1().div_u64(1_000_000)));
+  let rules = Rules { p: &p };
+  let run = |claims: u64| {
+    let mut c = Counters::new(&p);
+    c.epoch_claims = claims;
+    for h in p.launch..p.launch + p.epoch {
+      rules.end_block(&mut c, h);
+    }
+    bits_to_target(c.target_bits[1])
+  };
+  let t0 = bits_to_target(c0_bits(&p));
+  // 72 claims in 720 blocks is on target: unchanged
+  assert_eq!(run(72), t0);
+  // 144 claims: twice as hard (target halves, within compact rounding)
+  let half = run(144);
+  assert!(half.le(&t0.shr(1)) && t0.shr(1).shr(1).lt(&half));
+  // none at all: at most 4x easier
+  assert_eq!(target_to_bits(&run(0)), target_to_bits(&t0.shl(2)));
+  // 720 claims (one a block): at most 4x harder
+  assert_eq!(target_to_bits(&run(720)), target_to_bits(&t0.shr(2)));
+}
+
+fn c0_bits(p: &Params) -> u32 {
+  Counters::new(p).target_bits[0]
+}
+
+#[test]
 fn compact_bits_match_the_reference() {
   assert_eq!(target_to_bits(&diff1()), 0x1d00ffff);
   assert_eq!(target_to_bits(&diff1().div_u64(100_000)), 0x1b00a7c5);

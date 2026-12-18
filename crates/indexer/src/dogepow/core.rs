@@ -173,7 +173,8 @@ pub struct Params {
   pub network: Network,
   pub launch: u64,
   pub epoch: u64,
-  pub per_block: u64,
+  /// SPEC §2 BLOCKS_PER_CLAIM: the difficulty aims for one claim every this many blocks (divides `epoch`).
+  pub blocks_per_claim: u64,
   pub max_per_block: u64,
   pub start_target: U320,
   pub max_target: U320,
@@ -189,10 +190,10 @@ impl Params {
     Params {
       network: Network::Mainnet,
       launch,
-      epoch: 240,
-      per_block: 1,
+      epoch: 720,
+      blocks_per_claim: 10,
       max_per_block: 20,
-      start_target: diff1().div_u64(100_000),
+      start_target: diff1().div_u64(1_000_000),
       max_target: diff1(),
       reward: 1_000 * 100_000_000,
       halving: 210_000,
@@ -205,7 +206,7 @@ impl Params {
       network: Network::Regtest,
       launch,
       epoch: 20,
-      per_block: 1,
+      blocks_per_claim: 2,
       max_per_block: 20,
       start_target: U320::one_shl(236),
       max_target: U320::default(), // set just below: (1 << 252) - 1, as in the reference
@@ -614,7 +615,7 @@ impl<'p> Rules<'p> {
       return None;
     }
     let t = bits_to_target(*c.target_bits.last().unwrap());
-    let scaled = t.mul_u64(self.p.epoch * self.p.per_block).unwrap_or(U320([u64::MAX; 5])).div_u64(c.epoch_claims.max(1));
+    let scaled = t.mul_u64(self.p.epoch / self.p.blocks_per_claim).unwrap_or(U320([u64::MAX; 5])).div_u64(c.epoch_claims.max(1));
     let raw = scaled.max(t.shr(2)).min(t.shl(2)).min(self.p.max_target);
     let bits = target_to_bits(&rounded(&raw));
     c.target_bits.push(bits);
