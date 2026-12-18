@@ -187,7 +187,8 @@ pub(crate) fn index_block(t: &Trees, p: &Params, c: &mut Counters, hashes: &mut 
   let mut next = c.clone();
   let mut hs = hashes.clone();
   hs.push_back((h, block.hash.clone(), block.time.unwrap_or(0) as u32));
-  while hs.len() as u64 > KEEP {
+  // anchors: the last ANCHOR_WINDOW blocks (and at least the undo depth, for the reorg check)
+  while hs.len() as u64 > p.anchor_window.max(KEEP) + 1 {
     hs.pop_front();
   }
   let lookup = |a: u64| {
@@ -409,7 +410,7 @@ pub fn status(config: &Config) -> Result<Status> {
     reward: c.as_ref().zip(params.as_ref()).map(|(c, p)| Rules { p }.reward(c.claims).to_string()),
     params: json!({
       "epoch": 240, "per_block": 1, "max_per_block": 20, "start_difficulty": 100000, "decimals": 8,
-      "reward": "100000000000", "halving": 210000, "anchor_window": ANCHOR_WINDOW, "time_window": TIME_WINDOW,
+      "reward": "100000000000", "halving": 210000, "anchor_window": 1440, "time_window": TIME_WINDOW,
     }),
   })
 }
@@ -464,6 +465,20 @@ pub fn activity(config: &Config, offset: usize, limit: usize, claims_only: bool)
     Ok(true)
   })?;
   Ok((out, n))
+}
+
+/// For each work hash (display hex, as a solution or claim event shows it): the block that claimed it,
+/// or None while it is unclaimed (an invalid or voided claim does not use a solution up).
+pub fn claimed(config: &Config, hashes: &[String]) -> Result<Vec<Option<u64>>> {
+  let t = read_trees(config)?;
+  hashes
+    .iter()
+    .map(|h| {
+      let mut k: [u8; 32] = hex::decode(h)?.try_into().map_err(|_| anyhow!("not a work hash"))?;
+      k.reverse();
+      Ok(t.seen.get(k)?.and_then(|v| v.get(..8).map(|b| u64::from_be_bytes(b.try_into().unwrap()))))
+    })
+    .collect()
 }
 
 pub fn tx(config: &Config, txid: &str) -> Result<Option<Value>> {

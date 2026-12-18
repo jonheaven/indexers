@@ -12,7 +12,6 @@ pub const PROTOCOL_VERSION: u8 = 1;
 pub const SEC_CLAIM: u8 = 1;
 pub const SEC_EDICT: u8 = 2;
 pub const SEC_POINTER: u8 = 3;
-pub const ANCHOR_WINDOW: u64 = 6;
 pub const TIME_WINDOW: u32 = 7200;
 const VERSION_BASE: u32 = 0x2000_0000;
 const VERSION_ROLL_MASK: u32 = 0x1FFF_E000;
@@ -180,6 +179,8 @@ pub struct Params {
   pub max_target: U320,
   pub reward: u64,
   pub halving: u64,
+  /// SPEC §2 ANCHOR_WINDOW: a claim must confirm within this many blocks of its anchor.
+  pub anchor_window: u64,
 }
 
 impl Params {
@@ -195,6 +196,7 @@ impl Params {
       max_target: diff1(),
       reward: 1_000 * 100_000_000,
       halving: 210_000,
+      anchor_window: 1_440,
     }
   }
   /// Short epochs, an easy target and a fast halving, so regtest exercises every rule quickly.
@@ -209,6 +211,7 @@ impl Params {
       max_target: U320::default(), // set just below: (1 << 252) - 1, as in the reference
       reward: 1_000 * 100_000_000,
       halving: 50,
+      anchor_window: 30,
     }
     .with_max_target_minus_one()
   }
@@ -474,9 +477,15 @@ impl<'p> Rules<'p> {
   pub fn epoch_of(&self, h: u64) -> Option<u64> {
     h.checked_sub(self.p.launch).map(|d| d / self.p.epoch)
   }
+  /// The target of the epoch block `h` is in: what a header anchored at `h` carries in its bits.
   pub fn target_for_anchor(&self, c: &Counters, h: u64) -> Option<U320> {
     let e = self.epoch_of(h)? as usize;
     c.target_bits.get(e).map(|b| bits_to_target(*b))
+  }
+  /// SPEC §5: what a claim's work must meet — the harder (lower) of its anchor's target and the target
+  /// of the epoch it is claimed in, so mining on an old anchor of an easier epoch gains nothing.
+  pub fn claim_target(&self, c: &Counters, anchor: u64, height: u64) -> Option<U320> {
+    Some(self.target_for_anchor(c, anchor)?.min(self.target_for_anchor(c, height)?))
   }
   pub fn reward(&self, n: u64) -> u64 {
     let halvings = n / self.p.halving;
@@ -486,7 +495,7 @@ impl<'p> Rules<'p> {
   fn check_claim(&self, c: &Counters, ledger: &impl Ledger, claim: &Claim, outputs: &[Vec<u8>], height: u64, anchor: &AnchorLookup) -> Result<[u8; 32], &'static str> {
     let Some((st, h160)) = payout_of(&outputs[claim.out as usize]) else { return Err("payout output is not P2PKH or P2SH") };
     let a = claim.anchor as u64;
-    if !(self.p.launch <= a && a < height && height - a <= ANCHOR_WINDOW) {
+    if !(self.p.launch <= a && a < height && height - a <= self.p.anchor_window) {
       return Err("anchor outside the window");
     }
     if !version_ok(claim.version) {
@@ -500,7 +509,8 @@ impl<'p> Rules<'p> {
     let root = sha256d(&preimage(self.p.network, st, &h160, &claim.en1, &claim.en2));
     let hdr = header(claim.version, &anchor_hash, &root, claim.time, target_to_bits(&target), claim.nonce);
     let h = sha256d(&hdr);
-    if !U320::from_le32(&h).le(&target) {
+    let need = self.claim_target(c, a, height).ok_or("anchor outside the window")?;
+    if !U320::from_le32(&h).le(&need) {
       return Err("work above target");
     }
     if ledger.seen(&h) {
