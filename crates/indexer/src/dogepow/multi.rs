@@ -1180,16 +1180,20 @@ impl<'p> Rules<'p> {
     if o < min_out {
       return fail("below min_out");
     }
-    *unalloc.entry(src).or_default() -= amount_in;
-    let dest_tid = if direction == 0 {
-      tok.pool_work += amount_in;
-      tok.pool_token -= o;
-      tid
+    let (next_w, next_t, dest_tid) = if direction == 0 {
+      let Some(nw) = tok.pool_work.checked_add(amount_in) else {
+        return fail("reserve overflow");
+      };
+      (nw, tok.pool_token - o, tid)
     } else {
-      tok.pool_token += amount_in;
-      tok.pool_work -= o;
-      0
+      let Some(nt) = tok.pool_token.checked_add(amount_in) else {
+        return fail("reserve overflow");
+      };
+      (tok.pool_work - o, nt, 0)
     };
+    *unalloc.entry(src).or_default() -= amount_in;
+    tok.pool_work = next_w;
+    tok.pool_token = next_t;
     ledger.put_token(tok);
     if is_op_return(&outs[out]) {
       if dest_tid == 0 {
@@ -1225,12 +1229,21 @@ impl<'p> Rules<'p> {
     if unalloc.get(&0).copied().unwrap_or(0) < work_in || unalloc.get(&tid).copied().unwrap_or(0) < token_in {
       return fail("not enough input");
     }
+    if !tok.pool_open && (tok.claims < tok.max_claims || (tok.lp_total == 0 && tok.pool_work > 0)) {
+      return fail("pool opens at mint-out");
+    }
     let (lp, used_w, used_t, opening) = if !tok.pool_open && tok.lp_total > 0 && tok.pool_work > 0 && tok.pool_token > 0 {
       let lp_w = (work_in as u128 * tok.lp_total as u128) / tok.pool_work as u128;
       let lp_t = (token_in as u128 * tok.lp_total as u128) / tok.pool_token as u128;
-      let lp = lp_w.min(lp_t) as u64;
-      let uw = (lp as u128 * tok.pool_work as u128).div_ceil(tok.lp_total as u128) as u64;
-      let ut = (lp as u128 * tok.pool_token as u128).div_ceil(tok.lp_total as u128) as u64;
+      let Ok(lp) = u64::try_from(lp_w.min(lp_t)) else {
+        return fail("LP overflow");
+      };
+      let Ok(uw) = u64::try_from((lp as u128 * tok.pool_work as u128).div_ceil(tok.lp_total as u128)) else {
+        return fail("reserve overflow");
+      };
+      let Ok(ut) = u64::try_from((lp as u128 * tok.pool_token as u128).div_ceil(tok.lp_total as u128)) else {
+        return fail("reserve overflow");
+      };
       (lp, uw, ut, false)
     } else if !tok.pool_open {
       let lp = isqrt_u128(work_in as u128 * token_in as u128);
@@ -1241,9 +1254,15 @@ impl<'p> Rules<'p> {
       }
       let lp_w = (work_in as u128 * tok.lp_total as u128) / tok.pool_work as u128;
       let lp_t = (token_in as u128 * tok.lp_total as u128) / tok.pool_token as u128;
-      let lp = lp_w.min(lp_t) as u64;
-      let uw = (lp as u128 * tok.pool_work as u128).div_ceil(tok.lp_total as u128) as u64;
-      let ut = (lp as u128 * tok.pool_token as u128).div_ceil(tok.lp_total as u128) as u64;
+      let Ok(lp) = u64::try_from(lp_w.min(lp_t)) else {
+        return fail("LP overflow");
+      };
+      let Ok(uw) = u64::try_from((lp as u128 * tok.pool_work as u128).div_ceil(tok.lp_total as u128)) else {
+        return fail("reserve overflow");
+      };
+      let Ok(ut) = u64::try_from((lp as u128 * tok.pool_token as u128).div_ceil(tok.lp_total as u128)) else {
+        return fail("reserve overflow");
+      };
       (lp, uw, ut, false)
     };
     if lp == 0 {
@@ -1255,11 +1274,17 @@ impl<'p> Rules<'p> {
     if used_w > work_in || used_t > token_in {
       return fail("not enough input");
     }
+    let Some(next_lp) = tok.lp_total.checked_add(lp) else {
+      return fail("LP overflow");
+    };
+    let (Some(next_w), Some(next_t)) = (tok.pool_work.checked_add(used_w), tok.pool_token.checked_add(used_t)) else {
+      return fail("reserve overflow");
+    };
     *unalloc.entry(0).or_default() -= used_w;
     *unalloc.entry(tid).or_default() -= used_t;
-    tok.pool_work += used_w;
-    tok.pool_token += used_t;
-    tok.lp_total += lp;
+    tok.pool_work = next_w;
+    tok.pool_token = next_t;
+    tok.lp_total = next_lp;
     tok.pool_open = true;
     ledger.put_token(tok);
     if is_op_return(&outs[out]) {

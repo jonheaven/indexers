@@ -793,7 +793,9 @@ pub fn status(config: &Config) -> Result<Status> {
   })?;
   let bits = c.as_ref().and_then(|c| c.target_bits.last().copied()).or(params.as_ref().map(|p| target_to_bits(&p.start_target)));
   Ok(Status {
-    launched: launch.is_some(),
+    // "launched" = a launch height is configured AND the chain has reached it (indexed >= launch).
+    // "launch" stays Some(..) whenever DogePoW is switched on, so readers can tell "switched off" apart.
+    launched: launch.is_some_and(|l| indexed >= l),
     launch,
     height: c.as_ref().map(|c| c.height).filter(|h| launch.is_some_and(|l| *h >= l)),
     indexed,
@@ -1183,16 +1185,24 @@ pub fn token_target(config: &Config, id_or_ticker: &str, height: u64) -> Result<
 pub fn address_assets(config: &Config, address: &str) -> Result<(Vec<Value>, Vec<Value>)> {
   let t = read_trees(config)?;
   let t_prefix = format!("t|{address}|").into_bytes();
-  let mut by_tok: BTreeMap<u64, u128> = BTreeMap::new();
+  let mut by_tok: BTreeMap<u64, (u128, Vec<Value>)> = BTreeMap::new();
   t.addr.for_each_prefix(&t_prefix, |k, v| {
     if k.len() >= t_prefix.len() + 8 {
       let tid = u64::from_be_bytes(k[t_prefix.len()..t_prefix.len() + 8].try_into().unwrap());
-      *by_tok.entry(tid).or_default() += u64::from_be_bytes(v.try_into().unwrap_or([0; 8])) as u128;
+      let amt = u64::from_be_bytes(v.try_into().unwrap_or([0; 8]));
+      if amt > 0 {
+        let entry = by_tok.entry(tid).or_insert_with(|| (0, Vec::new()));
+        entry.0 += amt as u128;
+        if k.len() > t_prefix.len() + 9 && k[t_prefix.len() + 8] == b'|' {
+          let op = String::from_utf8_lossy(&k[t_prefix.len() + 9..]).into_owned();
+          entry.1.push(json!({ "outpoint": op, "amount": amt.to_string() }));
+        }
+      }
     }
     Ok(true)
   })?;
   let mut tokens_out = Vec::new();
-  for (tid, bal) in by_tok {
+  for (tid, (bal, coins)) in by_tok {
     if bal == 0 { continue; }
     let tok = load_token(&t, tid)?;
     tokens_out.push(json!({
@@ -1200,25 +1210,35 @@ pub fn address_assets(config: &Config, address: &str) -> Result<(Vec<Value>, Vec
       "ticker": tok.as_ref().map(|x| x.ticker.as_str()).unwrap_or(""),
       "divisibility": tok.as_ref().map(|x| x.divisibility).unwrap_or(0),
       "balance": bal.to_string(),
+      "coins": coins,
     }));
   }
   let l_prefix = format!("l|{address}|").into_bytes();
-  let mut by_lp: BTreeMap<u64, u128> = BTreeMap::new();
+  let mut by_lp: BTreeMap<u64, (u128, Vec<Value>)> = BTreeMap::new();
   t.addr.for_each_prefix(&l_prefix, |k, v| {
     if k.len() >= l_prefix.len() + 8 {
       let tid = u64::from_be_bytes(k[l_prefix.len()..l_prefix.len() + 8].try_into().unwrap());
-      *by_lp.entry(tid).or_default() += u64::from_be_bytes(v.try_into().unwrap_or([0; 8])) as u128;
+      let amt = u64::from_be_bytes(v.try_into().unwrap_or([0; 8]));
+      if amt > 0 {
+        let entry = by_lp.entry(tid).or_insert_with(|| (0, Vec::new()));
+        entry.0 += amt as u128;
+        if k.len() > l_prefix.len() + 9 && k[l_prefix.len() + 8] == b'|' {
+          let op = String::from_utf8_lossy(&k[l_prefix.len() + 9..]).into_owned();
+          entry.1.push(json!({ "outpoint": op, "amount": amt.to_string() }));
+        }
+      }
     }
     Ok(true)
   })?;
   let mut lp_out = Vec::new();
-  for (tid, bal) in by_lp {
+  for (tid, (bal, coins)) in by_lp {
     if bal == 0 { continue; }
     let tok = load_token(&t, tid)?;
     lp_out.push(json!({
       "tokenId": tid,
       "ticker": tok.as_ref().map(|x| x.ticker.as_str()).unwrap_or(""),
       "balance": bal.to_string(),
+      "coins": coins,
     }));
   }
   Ok((tokens_out, lp_out))
