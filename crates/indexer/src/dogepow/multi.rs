@@ -498,7 +498,8 @@ impl<'p> Rules<'p> {
       return Err("payout output is not P2PKH or P2SH");
     };
     let a = claim.anchor as u64;
-    if !(self.p.launch <= a && a < height && height - a <= self.p.anchor_window) {
+    let min_anchor = self.p.launch.max(tok.deploy_height);
+    if !(min_anchor <= a && a < height && height - a <= self.p.anchor_window) {
       return Err("anchor outside the window");
     }
     if !version_ok(claim.version) {
@@ -734,7 +735,9 @@ impl<'p> Rules<'p> {
               anchor,
             );
             token_claims.push(r);
-            touched_tokens.insert(tid);
+            if tid != 0 && ledger.get_token(tid).is_some() {
+              touched_tokens.insert(tid);
+            }
           }
           Op::Swap { token, direction, amount_in, min_out, out } => {
             let r = self.apply_swap(
@@ -751,7 +754,9 @@ impl<'p> Rules<'p> {
               &mut burn,
             );
             swaps.push(r);
-            touched_tokens.insert(*token);
+            if *token != 0 && ledger.get_token(*token).is_some() {
+              touched_tokens.insert(*token);
+            }
           }
           Op::PoolAdd { token, work_in, token_in, min_lp, out } => {
             let r = self.apply_pool_add(
@@ -767,7 +772,9 @@ impl<'p> Rules<'p> {
               &mut burn_lp,
             );
             pool_adds.push(r);
-            touched_tokens.insert(*token);
+            if *token != 0 && ledger.get_token(*token).is_some() {
+              touched_tokens.insert(*token);
+            }
           }
           Op::PoolRemove { token, lp_amount, min_work, min_token, out } => {
             let r = self.apply_pool_remove(
@@ -784,7 +791,9 @@ impl<'p> Rules<'p> {
               &mut burn,
             );
             pool_removes.push(r);
-            touched_tokens.insert(*token);
+            if *token != 0 && ledger.get_token(*token).is_some() {
+              touched_tokens.insert(*token);
+            }
           }
         }
       }
@@ -1005,7 +1014,10 @@ impl<'p> Rules<'p> {
       why = Some("divisibility above 8");
     } else if f.per_claim == 0 || f.max_claims == 0 {
       why = Some("per_claim and max_claims must be above 0");
-    } else if (f.per_claim as u128) * (f.max_claims as u128) > u64::MAX as u128 {
+    } else if {
+      let ms = (f.per_claim as u128) * (f.max_claims as u128);
+      ms.saturating_add((ms / 10).max(1)) > u64::MAX as u128
+    } {
       why = Some("max supply above 2^64-1");
     } else if f.start_difficulty < 1 {
       why = Some("start_difficulty below 1");

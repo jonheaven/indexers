@@ -582,3 +582,31 @@ fn multitoken_live_store_and_undo() {
   }
   assert_eq!(snapshot(&t), before, "multi-token undo + redo matches byte-for-byte");
 }
+
+#[test]
+fn invalid_token_ops_do_not_pollute_touched_tokens() {
+  use super::multi::{BlockState, MemMultiLedger, SEC_SWAP};
+  let p = Params::regtest(200);
+  let rules = Rules { p: &p };
+  let mut c = Counters::new(&p);
+  let mut ledger = MemMultiLedger::default();
+  let mut bs = BlockState::new();
+  let anchor = |_h: u64| None;
+  let p2pkh = [vec![0x76, 0xA9, 0x14], vec![0x11; 20], vec![0x88, 0xAC]].concat();
+
+  // SWAP targeting non-existent token 999 and token 0: must not pollute touched_tokens.
+  for tid in [0u8, 99u8] {
+    let payload = vec![b'D', b'P', b'W', 1, SEC_SWAP, tid, 0, 10, 0, 1];
+    let mut opret = vec![0x6A, payload.len() as u8];
+    opret.extend_from_slice(&payload);
+    let tx = Tx {
+      txid: "aa",
+      coinbase: false,
+      inputs: vec![],
+      outputs: vec![opret, p2pkh.clone()],
+      addresses: vec![String::new(), "DAddr".into()],
+    };
+    let (_, touched) = rules.apply_tx_any(&mut c, &mut ledger, &tx, 201, &mut bs, &anchor).unwrap();
+    assert!(touched.is_empty(), "invalid tid {tid} must not appear in touched_tokens: {touched:?}");
+  }
+}
